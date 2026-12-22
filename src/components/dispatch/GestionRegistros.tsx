@@ -1,0 +1,1113 @@
+import {
+  Bus,
+  CheckCircle2,
+  Clock,
+  Eye,
+  IdCard,
+  MapPin,
+  Pencil,
+  Plus,
+  Trash2,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { nuevoId, useDespacho } from "@/lib/dispatch/store";
+import {
+  CENTRO_GUAYAQUIL,
+ 
+  ETIQUETA_VERIFICACION,
+  type Cliente,
+  type Conductor,
+  type EstadoVerificacion,
+  type Modalidad,
+  type Unidad,
+  type Usuario,
+} from "@/lib/dispatch/types";
+
+import { Foto, ModalidadBadge, Selector } from "./comunes";
+
+export type PestanaRegistro = "conductores" | "unidades" | "charlys" | "pasajeros";
+
+const PESTANAS: { id: PestanaRegistro; etiqueta: string; icono: typeof IdCard }[] = [
+  { id: "conductores", etiqueta: "Conductores", icono: IdCard },
+  { id: "unidades", etiqueta: "Unidades", icono: Bus },
+  { id: "charlys", etiqueta: "Charlys", icono: MapPin },
+  { id: "pasajeros", etiqueta: "Pasajeros (App Usuario)", icono: UserCheck },
+];
+
+/* ---------- Piezas reutilizables ---------- */
+
+function Campo({
+  id,
+  etiqueta,
+  valor,
+  onChange,
+  requerido = true,
+  max = 100,
+  tipo = "text",
+  placeholder,
+  lista,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string;
+  onChange: (v: string) => void;
+  requerido?: boolean;
+  max?: number;
+  tipo?: string;
+  placeholder?: string;
+  lista?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{etiqueta}</Label>
+      <Input
+        id={id}
+        type={tipo}
+        value={valor}
+        required={requerido}
+        maxLength={max}
+        placeholder={placeholder}
+        list={lista}
+        onChange={(ev) => onChange(ev.target.value)}
+      />
+    </div>
+  );
+}
+
+function CampoArchivoImagen({
+  id,
+  etiqueta,
+  src,
+  nombre,
+  onChange,
+  onVer,
+}: {
+  id: string;
+  etiqueta: string;
+  src: string | null;
+  nombre: string;
+  onChange: (url: string | null) => void;
+  onVer: (titulo: string, url: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-md border bg-background/60 p-2">
+      <button
+        type="button"
+        disabled={!src}
+        onClick={() => src && onVer(`${etiqueta} · ${nombre || "Vista previa"}`, src)}
+        className="group relative shrink-0 disabled:cursor-default"
+        title={src ? "Click para ampliar" : "Sin imagen"}
+      >
+        <Foto src={src} nombre={nombre || etiqueta} className="size-14" />
+        {src ? (
+          <span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+            <Eye className="size-4 text-white" aria-hidden />
+          </span>
+        ) : null}
+      </button>
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={id} className="text-xs font-semibold">
+            {etiqueta}
+          </Label>
+          {src ? (
+            <button
+              type="button"
+              className="text-[11px] font-medium text-destructive hover:underline"
+              onClick={() => onChange(null)}
+            >
+              Quitar
+            </button>
+          ) : null}
+        </div>
+        <Input
+          id={id}
+          type="file"
+          accept="image/*"
+          className="h-8 text-xs"
+          onChange={(ev) => {
+            const archivo = ev.target.files?.[0];
+            if (!archivo) return;
+            if (archivo.size > 5 * 1024 * 1024) {
+              toast.error("La imagen no debe superar 5 MB");
+              ev.target.value = "";
+              return;
+            }
+            onChange(URL.createObjectURL(archivo));
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function MiniaturaDoc({
+  src,
+  titulo,
+  etiqueta,
+  onVer,
+}: {
+  src: string | null;
+  titulo: string;
+  etiqueta: string;
+  onVer: (titulo: string, url: string) => void;
+}) {
+  if (!src) {
+    return <span className="text-xs text-muted-foreground">Sin carga</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onVer(titulo, src)}
+      className="group relative inline-flex items-center gap-1.5 rounded border p-0.5 text-xs hover:border-primary"
+      aria-label={`Ver ${etiqueta}`}
+    >
+      <img src={src} alt={etiqueta} className="size-8 rounded object-cover" />
+      <Eye className="mr-1 size-3.5 text-muted-foreground group-hover:text-primary" aria-hidden />
+    </button>
+  );
+}
+
+function ModalFormulario({
+  titulo,
+  abierto,
+  onCerrar,
+  onGuardar,
+  children,
+}: {
+  titulo: string;
+  abierto: boolean;
+  onCerrar: () => void;
+  onGuardar: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <form
+          className="space-y-4"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            onGuardar();
+            onCerrar();
+            toast.success("Registro guardado");
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{titulo}</DialogTitle>
+            <DialogDescription>Completa los datos, carga los documentos y guarda.</DialogDescription>
+          </DialogHeader>
+          {children}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCerrar}>
+              Cancelar
+            </Button>
+            <Button type="submit">Guardar</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function BotonesFila({
+  nombre,
+  onEditar,
+  onEliminar,
+}: {
+  nombre: string;
+  onEditar: () => void;
+  onEliminar: () => void;
+}) {
+  return (
+    <div className="flex justify-end gap-1">
+      <Button size="icon" variant="ghost" aria-label={`Editar ${nombre}`} onClick={onEditar}>
+        <Pencil aria-hidden />
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-label={`Eliminar ${nombre}`}
+        onClick={() => {
+          if (window.confirm(`¿Eliminar ${nombre}?`)) onEliminar();
+        }}
+      >
+        <Trash2 className="text-destructive" aria-hidden />
+      </Button>
+    </div>
+  );
+}
+
+function BadgeVerificacion({ estado }: { estado: EstadoVerificacion }) {
+  const Icono = estado === "verificado" ? CheckCircle2 : estado === "rechazado" ? XCircle : Clock;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+        estado === "verificado"
+          ? "bg-success/15 text-success"
+          : estado === "rechazado"
+            ? "bg-destructive/15 text-destructive"
+            : "bg-warning/15 text-warning",
+      )}
+    >
+      <Icono className="size-3.5" aria-hidden />
+      {ETIQUETA_VERIFICACION[estado]}
+    </span>
+  );
+}
+
+/* ---------- Pestaña a) Conductores ---------- */
+
+function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => void }) {
+  const { estado, acciones } = useDespacho();
+  const [edit, setEdit] = useState<{ datos: Conductor; unidadId: string } | null>(null);
+
+  const nuevo = () =>
+    setEdit({
+      datos: {
+        id: nuevoId(),
+        nombre: "",
+        cedula: "",
+        telefono: "",
+        licencia: "",
+        foto: null,
+        copiaCedula: null,
+        bloqueado: false,
+      },
+      unidadId: "",
+    });
+
+  const editar = (c: Conductor) => {
+    const asignada = estado.unidades.find((u) => u.conductorId === c.id);
+    setEdit({ datos: c, unidadId: asignada?.id ?? "" });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{estado.conductores.length} conductores registrados</p>
+        <Button onClick={nuevo}>
+          <Plus aria-hidden /> Nuevo conductor
+        </Button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rostro</TableHead>
+              <TableHead>Cédula (Doc)</TableHead>
+              <TableHead>Nombres</TableHead>
+              <TableHead>Cédula</TableHead>
+              <TableHead>Teléfono</TableHead>
+              <TableHead>Licencia</TableHead>
+              <TableHead>Unidad asignada</TableHead>
+              <TableHead>Acceso</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {estado.conductores.map((c) => {
+              const unidad = estado.unidades.find((u) => u.conductorId === c.id);
+              return (
+                <TableRow key={c.id}>
+                  <TableCell>
+                    {c.foto ? (
+                      <MiniaturaDoc
+                        src={c.foto}
+                        titulo={`Foto del rostro · ${c.nombre}`}
+                        etiqueta={`Foto de ${c.nombre}`}
+                        onVer={onVer}
+                      />
+                    ) : (
+                      <Foto src={null} nombre={c.nombre} />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <MiniaturaDoc
+                      src={c.copiaCedula}
+                      titulo={`Copia de cédula · ${c.nombre}`}
+                      etiqueta={`Cédula de ${c.nombre}`}
+                      onVer={onVer}
+                    />
+                  </TableCell>
+                  <TableCell className="font-medium">{c.nombre}</TableCell>
+                  <TableCell className="font-mono">{c.cedula}</TableCell>
+                  <TableCell className="font-mono">{c.telefono}</TableCell>
+                  <TableCell>{c.licencia}</TableCell>
+                  <TableCell>
+                    {unidad ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 font-mono text-xs font-semibold">
+                        #{unidad.alias} · {unidad.placa}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Sin asignar</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={!c.bloqueado}
+                        aria-label={`Acceso de ${c.nombre}`}
+                        onCheckedChange={(v) => acciones.bloquearConductor(c.id, !v)}
+                      />
+                      <span className={cn("text-xs font-semibold", c.bloqueado ? "text-destructive" : "text-success")}>
+                        {c.bloqueado ? "Bloqueado" : "Habilitado"}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <BotonesFila
+                      nombre={c.nombre}
+                      onEditar={() => editar(c)}
+                      onEliminar={() => acciones.eliminarConductor(c.id)}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ModalFormulario
+        titulo="Conductor"
+        abierto={edit !== null}
+        onCerrar={() => setEdit(null)}
+        onGuardar={() => edit && acciones.guardarConductor(edit.datos, edit.unidadId || null)}
+      >
+        {edit ? (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <CampoArchivoImagen
+                id="cond-foto"
+                etiqueta="Foto del Rostro"
+                src={edit.datos.foto}
+                nombre={edit.datos.nombre}
+                onVer={onVer}
+                onChange={(foto) => setEdit({ ...edit, datos: { ...edit.datos, foto } })}
+              />
+              <CampoArchivoImagen
+                id="cond-cedula-doc"
+                etiqueta="Copia de Cédula"
+                src={edit.datos.copiaCedula}
+                nombre={edit.datos.nombre}
+                onVer={onVer}
+                onChange={(copiaCedula) => setEdit({ ...edit, datos: { ...edit.datos, copiaCedula } })}
+              />
+            </div>
+            <Campo
+              id="cond-nombre"
+              etiqueta="Nombres"
+              valor={edit.datos.nombre}
+              onChange={(nombre) => setEdit({ ...edit, datos: { ...edit.datos, nombre } })}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="cond-cedula"
+                etiqueta="Cédula"
+                valor={edit.datos.cedula}
+                max={13}
+                onChange={(cedula) => setEdit({ ...edit, datos: { ...edit.datos, cedula } })}
+              />
+              <Campo
+                id="cond-tel"
+                etiqueta="Teléfono"
+                tipo="tel"
+                valor={edit.datos.telefono}
+                max={15}
+                onChange={(telefono) => setEdit({ ...edit, datos: { ...edit.datos, telefono } })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="cond-lic"
+                etiqueta="Licencia"
+                valor={edit.datos.licencia}
+                max={30}
+                placeholder="Tipo C / D / E"
+                onChange={(licencia) => setEdit({ ...edit, datos: { ...edit.datos, licencia } })}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="cond-unidad">Unidad Asignada</Label>
+                <Selector
+                  id="cond-unidad"
+                  value={edit.unidadId}
+                  onChange={(ev) => setEdit({ ...edit, unidadId: ev.target.value })}
+                >
+                  <option value="">Sin asignar</option>
+                  {estado.unidades.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      Alias {u.alias} · {u.placa} ({u.modalidad === "ruta" ? "Ruta" : "Taxi"})
+                    </option>
+                  ))}
+                </Selector>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </ModalFormulario>
+    </div>
+  );
+}
+
+/* ---------- Pestaña b) Unidades (Vehículos) ---------- */
+
+function TabUnidades({ onVer }: { onVer: (titulo: string, url: string) => void }) {
+  const { estado, acciones } = useDespacho();
+  const [f, setF] = useState<Unidad | null>(null);
+
+  const nueva = (): Unidad => ({
+    id: nuevoId(),
+    alias: "",
+    disco: "",
+    placa: "",
+    marca: "",
+    modelo: "",
+    color: "",
+    anio: "",
+    foto: null,
+    conductorId: null,
+    modalidad: "taxi",
+    refuerzo: false,
+    desconectada: false,
+    motivoDesconexion: "",
+    llegada: null,
+    lat: CENTRO_GUAYAQUIL[0],
+    lng: CENTRO_GUAYAQUIL[1],
+    gps: true,
+    despacho: null,
+    pasajeroId: null,
+    carrera: null,
+    pinAbordaje: null,
+  });
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{estado.unidades.length} unidades registradas</p>
+        <Button onClick={() => setF(nueva())}>
+          <Plus aria-hidden /> Nueva unidad
+        </Button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Vehículo</TableHead>
+              <TableHead>Alias</TableHead>
+              <TableHead>Placa</TableHead>
+              <TableHead>Marca / Modelo</TableHead>
+              <TableHead>Color</TableHead>
+              <TableHead>Año</TableHead>
+              <TableHead>Tipo</TableHead>
+              <TableHead>Conductor</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {estado.unidades.map((u) => (
+              <TableRow key={u.id}>
+                <TableCell>
+                  {u.foto ? (
+                    <MiniaturaDoc
+                      src={u.foto}
+                      titulo={`Foto del vehículo · Alias ${u.alias} (${u.placa})`}
+                      etiqueta={`Vehículo ${u.alias}`}
+                      onVer={onVer}
+                    />
+                  ) : (
+                    <Foto src={null} nombre={u.alias || "U"} />
+                  )}
+                </TableCell>
+                <TableCell className="font-mono font-bold">{u.alias}</TableCell>
+                <TableCell className="font-mono">{u.placa}</TableCell>
+                <TableCell>
+                  {[u.marca, u.modelo].filter(Boolean).join(" ") || "—"}
+                </TableCell>
+                <TableCell>{u.color || "—"}</TableCell>
+                <TableCell className="font-mono">{u.anio || "—"}</TableCell>
+                <TableCell>
+                  <ModalidadBadge modalidad={u.modalidad} />
+                </TableCell>
+                <TableCell>
+                  {estado.conductores.find((c) => c.id === u.conductorId)?.nombre ?? (
+                    <span className="text-xs text-muted-foreground">Sin asignar</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <BotonesFila
+                    nombre={`unidad ${u.alias}`}
+                    onEditar={() => setF(u)}
+                    onEliminar={() => acciones.eliminarUnidad(u.id)}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ModalFormulario
+        titulo="Unidad (Vehículo)"
+        abierto={f !== null}
+        onCerrar={() => setF(null)}
+        onGuardar={() => f && acciones.guardarUnidad({ ...f, disco: f.disco || f.alias })}
+      >
+        {f ? (
+          <div className="space-y-3">
+            <CampoArchivoImagen
+              id="uni-foto"
+              etiqueta="Foto del Vehículo"
+              src={f.foto}
+              nombre={`Alias ${f.alias}`}
+              onVer={onVer}
+              onChange={(foto) => setF({ ...f, foto })}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="uni-alias"
+                etiqueta="Alias numérico"
+                valor={f.alias}
+                max={6}
+                placeholder="012"
+                onChange={(alias) => setF({ ...f, alias })}
+              />
+              <Campo
+                id="uni-placa"
+                etiqueta="Placa"
+                valor={f.placa}
+                max={10}
+                placeholder="GBA-1234"
+                onChange={(placa) => setF({ ...f, placa: placa.toUpperCase() })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="uni-marca"
+                etiqueta="Marca"
+                valor={f.marca}
+                max={30}
+                placeholder="Chevrolet"
+                onChange={(marca) => setF({ ...f, marca })}
+              />
+              <Campo
+                id="uni-modelo"
+                etiqueta="Modelo"
+                valor={f.modelo}
+                max={60}
+                placeholder="Aveo"
+                onChange={(modelo) => setF({ ...f, modelo })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Campo
+                id="uni-color"
+                etiqueta="Color"
+                valor={f.color}
+                max={30}
+                placeholder="Amarillo"
+                onChange={(color) => setF({ ...f, color })}
+              />
+              <Campo
+                id="uni-anio"
+                etiqueta="Año"
+                valor={f.anio}
+                max={4}
+                placeholder="2023"
+                onChange={(anio) => setF({ ...f, anio })}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="uni-tipo">Tipo</Label>
+                <Selector
+                  id="uni-tipo"
+                  value={f.modalidad}
+                  onChange={(ev) => setF({ ...f, modalidad: ev.target.value as Modalidad })}
+                >
+                  <option value="taxi">Taxi</option>
+                  <option value="ruta">Ruta</option>
+                </Selector>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="uni-conductor">Conductor asignado</Label>
+              <Selector
+                id="uni-conductor"
+                value={f.conductorId ?? ""}
+                onChange={(ev) => setF({ ...f, conductorId: ev.target.value || null })}
+              >
+                <option value="">Sin asignar</option>
+                {estado.conductores.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </Selector>
+            </div>
+          </div>
+        ) : null}
+      </ModalFormulario>
+    </div>
+  );
+}
+
+/* ---------- Pestaña c) Charlys (Puntos de Control) ---------- */
+
+function TabCharlys() {
+  const { estado, acciones } = useDespacho();
+  const charlys = estado.usuarios.filter((u) => u.rol === "charly");
+  const [f, setF] = useState<Usuario | null>(null);
+
+  const nuevo = (): Usuario => ({
+    id: nuevoId(),
+    nombre: "",
+    cedula: "",
+    telefono: "",
+    usuario: "",
+    rol: "charly",
+    punto: "",
+    lat: CENTRO_GUAYAQUIL[0],
+    lng: CENTRO_GUAYAQUIL[1],
+    comunicacion: true,
+    ingresado: false,
+  });
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{charlys.length} Charlys registrados</p>
+        <Button onClick={() => setF(nuevo())}>
+          <Plus aria-hidden /> Nuevo Charly
+        </Button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nombres</TableHead>
+              <TableHead>Cédula</TableHead>
+              <TableHead>Teléfono</TableHead>
+              <TableHead>Estación / Punto asignado</TableHead>
+              <TableHead>Estado</TableHead>
+              <TableHead>Comunicación</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {charlys.map((ch) => (
+              <TableRow key={ch.id}>
+                <TableCell className="font-medium">{ch.nombre}</TableCell>
+                <TableCell className="font-mono">{ch.cedula || "—"}</TableCell>
+                <TableCell className="font-mono">{ch.telefono || "—"}</TableCell>
+                <TableCell>{ch.punto || "—"}</TableCell>
+                <TableCell>
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
+                      ch.ingresado ? "bg-success/15 text-success" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {ch.ingresado ? "En turno" : "Fuera de turno"}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={ch.comunicacion}
+                      aria-label={`Comunicación de ${ch.nombre}`}
+                      onCheckedChange={(v) => acciones.comunicacionCharly(ch.id, v)}
+                    />
+                    <span className="text-xs">{ch.comunicacion ? "Habilitada" : "Bloqueada"}</span>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <BotonesFila
+                    nombre={ch.nombre}
+                    onEditar={() => setF(ch)}
+                    onEliminar={() => acciones.eliminarUsuario(ch.id)}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ModalFormulario
+        titulo="Charly (Punto de Control)"
+        abierto={f !== null}
+        onCerrar={() => setF(null)}
+        onGuardar={() =>
+          f &&
+          acciones.guardarUsuario({
+            ...f,
+            rol: "charly",
+            usuario: f.usuario.trim() || f.nombre.toLowerCase().replace(/\s+/g, ".").slice(0, 20),
+          })
+        }
+      >
+        {f ? (
+          <div className="space-y-3">
+            <Campo
+              id="ch-nombre"
+              etiqueta="Nombres"
+              valor={f.nombre}
+              onChange={(nombre) => setF({ ...f, nombre })}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="ch-cedula"
+                etiqueta="Cédula"
+                valor={f.cedula}
+                max={13}
+                onChange={(cedula) => setF({ ...f, cedula })}
+              />
+              <Campo
+                id="ch-tel"
+                etiqueta="Teléfono"
+                tipo="tel"
+                valor={f.telefono}
+                max={15}
+                onChange={(telefono) => setF({ ...f, telefono })}
+              />
+            </div>
+            <Campo
+              id="ch-punto"
+              etiqueta="Punto de control asignado"
+              valor={f.punto}
+              placeholder="Ej. Av. 9 de Octubre / Terminal"
+              onChange={(punto) => setF({ ...f, punto })}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="ch-usuario"
+                etiqueta="Usuario (opcional)"
+                valor={f.usuario}
+                requerido={false}
+                max={40}
+                onChange={(usuario) => setF({ ...f, usuario })}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="ch-estado">Estado</Label>
+                <Selector
+                  id="ch-estado"
+                  value={f.ingresado ? "en-turno" : "fuera"}
+                  onChange={(ev) => setF({ ...f, ingresado: ev.target.value === "en-turno" })}
+                >
+                  <option value="en-turno">En turno (marcado en mapa)</option>
+                  <option value="fuera">Fuera de turno</option>
+                </Selector>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </ModalFormulario>
+    </div>
+  );
+}
+
+/* ---------- Pestaña d) Pasajeros / Usuarios ---------- */
+
+function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void }) {
+  const { estado, acciones } = useDespacho();
+  const [f, setF] = useState<Cliente | null>(null);
+
+  const nuevo = (): Cliente => ({
+    id: nuevoId(),
+    nombre: "",
+    cedula: "",
+    telefono: "",
+    correo: "",
+    direccion: "",
+    foto: null,
+    copiaCedula: null,
+    verificacion: "pendiente",
+  });
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {estado.clientes.length} pasajeros registrados (base para la futura App del Usuario)
+        </p>
+        <Button onClick={() => setF(nuevo())}>
+          <Plus aria-hidden /> Nuevo pasajero
+        </Button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Selfie</TableHead>
+              <TableHead>Cédula (Doc)</TableHead>
+              <TableHead>Nombres</TableHead>
+              <TableHead>Cédula</TableHead>
+              <TableHead>Teléfono / WhatsApp</TableHead>
+              <TableHead>Correo</TableHead>
+              <TableHead>Verificación</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {estado.clientes.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell>
+                  {p.foto ? (
+                    <MiniaturaDoc
+                      src={p.foto}
+                      titulo={`Selfie · ${p.nombre}`}
+                      etiqueta={`Selfie de ${p.nombre}`}
+                      onVer={onVer}
+                    />
+                  ) : (
+                    <Foto src={null} nombre={p.nombre} />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <MiniaturaDoc
+                    src={p.copiaCedula}
+                    titulo={`Copia de cédula · ${p.nombre}`}
+                    etiqueta={`Cédula de ${p.nombre}`}
+                    onVer={onVer}
+                  />
+                </TableCell>
+                <TableCell className="font-medium">{p.nombre}</TableCell>
+                <TableCell className="font-mono">{p.cedula}</TableCell>
+                <TableCell className="font-mono">{p.telefono}</TableCell>
+                <TableCell>{p.correo || "—"}</TableCell>
+                <TableCell>
+                  <div className="flex flex-col items-start gap-1">
+                    <BadgeVerificacion estado={p.verificacion} />
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={p.verificacion === "verificado" ? "default" : "outline"}
+                        className="h-6 px-2 text-[11px]"
+                        aria-label={`Aprobar verificación de ${p.nombre}`}
+                        onClick={() => {
+                          acciones.guardarCliente({ ...p, verificacion: "verificado" });
+                          toast.success(`${p.nombre} verificado`);
+                        }}
+                      >
+                        <CheckCircle2 className="size-3" aria-hidden /> Aprobar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={p.verificacion === "rechazado" ? "destructive" : "outline"}
+                        className="h-6 px-2 text-[11px]"
+                        aria-label={`Rechazar verificación de ${p.nombre}`}
+                        onClick={() => {
+                          acciones.guardarCliente({ ...p, verificacion: "rechazado" });
+                          toast.warning(`${p.nombre} rechazado`);
+                        }}
+                      >
+                        <XCircle className="size-3" aria-hidden /> Rechazar
+                      </Button>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <BotonesFila
+                    nombre={p.nombre}
+                    onEditar={() => setF(p)}
+                    onEliminar={() => acciones.eliminarCliente(p.id)}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ModalFormulario
+        titulo="Pasajero / Usuario"
+        abierto={f !== null}
+        onCerrar={() => setF(null)}
+        onGuardar={() => f && acciones.guardarCliente(f)}
+      >
+        {f ? (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <CampoArchivoImagen
+                id="pas-foto"
+                etiqueta="Foto del Rostro (Selfie)"
+                src={f.foto}
+                nombre={f.nombre}
+                onVer={onVer}
+                onChange={(foto) => setF({ ...f, foto })}
+              />
+              <CampoArchivoImagen
+                id="pas-cedula-doc"
+                etiqueta="Copia de Cédula"
+                src={f.copiaCedula}
+                nombre={f.nombre}
+                onVer={onVer}
+                onChange={(copiaCedula) => setF({ ...f, copiaCedula })}
+              />
+            </div>
+            <Campo
+              id="pas-nombre"
+              etiqueta="Nombres"
+              valor={f.nombre}
+              onChange={(nombre) => setF({ ...f, nombre })}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="pas-cedula"
+                etiqueta="Cédula"
+                valor={f.cedula}
+                max={13}
+                onChange={(cedula) => setF({ ...f, cedula })}
+              />
+              <Campo
+                id="pas-tel"
+                etiqueta="Teléfono / WhatsApp"
+                tipo="tel"
+                valor={f.telefono}
+                max={15}
+                onChange={(telefono) => setF({ ...f, telefono })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="pas-correo"
+                etiqueta="Correo"
+                tipo="email"
+                valor={f.correo}
+                max={120}
+                requerido={false}
+                placeholder="usuario@correo.ec"
+                onChange={(correo) => setF({ ...f, correo })}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="pas-verif">Estado de verificación</Label>
+                <Selector
+                  id="pas-verif"
+                  value={f.verificacion}
+                  onChange={(ev) =>
+                    setF({ ...f, verificacion: ev.target.value as EstadoVerificacion })
+                  }
+                >
+                  <option value="pendiente">Pendiente</option>
+                  <option value="verificado">Verificado</option>
+                  <option value="rechazado">Rechazado</option>
+                </Selector>
+              </div>
+            </div>
+            <Campo
+              id="pas-dir"
+              etiqueta="Dirección habitual (opcional)"
+              valor={f.direccion}
+              max={200}
+              requerido={false}
+              onChange={(direccion) => setF({ ...f, direccion })}
+            />
+          </div>
+        ) : null}
+      </ModalFormulario>
+    </div>
+  );
+}
+
+/* ---------- Módulo principal ---------- */
+
+export function GestionRegistros({
+  pestanaInicial = "conductores",
+}: {
+  pestanaInicial?: PestanaRegistro;
+}) {
+  const [pestana, setPestana] = useState<PestanaRegistro>(pestanaInicial);
+  const [vistaPrevia, setVistaPrevia] = useState<{ titulo: string; url: string } | null>(null);
+
+  const abrirVistaPrevia = (titulo: string, url: string) => setVistaPrevia({ titulo, url });
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="font-display text-3xl font-bold uppercase tracking-wide">
+          Gestión de Registros
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Registra, edita y previsualiza documentos de Conductores, Unidades, Charlys y Pasajeros.
+        </p>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Categorías de registros"
+        className="flex gap-1 overflow-x-auto rounded-lg border bg-card p-1"
+      >
+        {PESTANAS.map((p) => {
+          const Icono = p.icono;
+          const activa = pestana === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={activa}
+              onClick={() => setPestana(p.id)}
+              className={cn(
+                "flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors",
+                activa
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <Icono className="size-4" aria-hidden />
+              {p.etiqueta}
+            </button>
+          );
+        })}
+      </div>
+
+      {pestana === "conductores" ? <TabConductores onVer={abrirVistaPrevia} /> : null}
+      {pestana === "unidades" ? <TabUnidades onVer={abrirVistaPrevia} /> : null}
+      {pestana === "charlys" ? <TabCharlys /> : null}
+      {pestana === "pasajeros" ? <TabPasajeros onVer={abrirVistaPrevia} /> : null}
+
+      <Dialog open={vistaPrevia !== null} onOpenChange={(o) => !o && setVistaPrevia(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{vistaPrevia?.titulo}</DialogTitle>
+            <DialogDescription>Vista previa del documento cargado.</DialogDescription>
+          </DialogHeader>
+          {vistaPrevia ? (
+            <img
+              src={vistaPrevia.url}
+              alt={vistaPrevia.titulo}
+              className="max-h-[65vh] w-full rounded-md border object-contain"
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

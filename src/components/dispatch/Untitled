@@ -1,0 +1,71 @@
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import {
+  Camera,
+  Car,
+  CheckCircle2,
+  Clock,
+  KeyRound,
+  LogOut,
+  MapPin,
+  Navigation,
+  ShieldAlert,
+  ShieldCheck,
+  UserPlus,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useDespacho } from "@/lib/dispatch/store";
+import { CENTRO_GUAYAQUIL, type Modalidad, type Unidad } from "@/lib/dispatch/types";
+
+import { Foto, ModalidadBadge, Selector } from "./comunes";
+
+function MiniMapaAcercamiento({ unidad }: { unidad: Unidad }) {
+  const contenedor = useRef<HTMLDivElement>(null);
+  const marcadorRef = useRef<L.Marker | null>(null);
+
+  useEffect(() => {
+    const el = contenedor.current;
+    if (!el) return;
+    const mapa = L.map(el, {
+      center: [unidad.lat || CENTRO_GUAYAQUIL[0], unidad.lng || CENTRO_GUAYAQUIL[1]],
+      zoom: 15,
+      zoomControl: false,
+      attributionControl: false,
+    });
+    L.tileLayer(["https://tile.", "openstreetmap.org/", "{z}/{x}/{y}.png"].join(""), {
+      maxZoom: 19,
+    }).addTo(mapa);
+
+    const elIcono = document.createElement("div");
+    elIcono.className = "marcador marcador--taxi";
+    elIcono.textContent = unidad.alias;
+    const icono = L.divIcon({ html: elIcono, className: "", iconSize:, iconAnchor: [21, 13] });
+
+    marcadorRef.current = L.marker([unidad.lat, unidad.lng], { icon: icono }).addTo(mapa);
+
+    const obs = new ResizeObserver(() => mapa.invalidateSize());
+    obs.observe(el);
+    return () => {
+      obs.disconnect();
+      marcadorRef.current = null;
+      mapa.remove();
+    };
+  }, [unidad.id, unidad.alias]);
+
+  useEffect(() => {
+    marcadorRef.current?.setLatLng([unidad.lat, unidad.lng]);
+  }, [unidad.lat, unidad.lng]);
+
+  return (
+    <div
+      ref={contenedor}
+      className="h-40 w-full overflow-hidden rounded-lg border"
+      aria-label="Ubicación en vivo de la unidad asignada"
+    />
+  );
+}
