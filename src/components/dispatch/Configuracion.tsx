@@ -31,37 +31,49 @@ export function Configuracion() {
     reader.readAsDataURL(file);
   };
 
-  const imprimir = () => {
+  const imprimirVolantes = (cara: "frente" | "reverso") => {
     if (!disponibles.length) return toast.error("Genera primero un lote de códigos.");
-    const w = window.open("", "_blank", "width=700,height=800");
+    const w = window.open("", "_blank", "width=850,height=950");
     if (!w) return;
-    const html = disponibles
+    const imgUrl = `${window.location.origin}/volante-${cara}.png`;
+    const tarjetas = disponibles
       .map(
-        (t) =>
-          `<div style="border:1px dashed #333;padding:8px;text-align:center;font-family:monospace;"><div>${t.lote}</div><strong style="font-size:18px;">${t.codigo}</strong><div>1 SOLO USO</div></div>`,
+        (t) => `
+        <div class="volante">
+          <img src="${imgUrl}" />
+          ${cara === "reverso" ? `<div class="codigo">${t.codigo}</div>` : ""}
+        </div>`,
       )
       .join("");
-    w.document.write(
-      `<html><body style="font-family:sans-serif;padding:16px;"><h3>Códigos Volante (${disponibles.length})</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">${html}</div><script>window.print();</script></body></html>`,
-    );
+    w.document.write(`
+      <html><head><title>Volantes ${cara.toUpperCase()}</title><style>
+        body{margin:8mm;font-family:Arial,sans-serif}
+        .grid{display:grid;grid-template-columns:repeat(2,100mm);gap:6mm;justify-content:center}
+        .volante{position:relative;width:100mm;height:130mm;border:0.3mm dashed #999;overflow:hidden;page-break-inside:avoid}
+        .volante img{width:100%;height:100%;object-fit:fill;display:block}
+        .codigo{position:absolute;top:15.2%;left:48.5%;width:43.5%;height:8.2%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:17pt;font-weight:900;letter-spacing:1.5px;color:#0b1f3a}
+      </style></head><body>
+        <div class="grid">${tarjetas}</div>
+        <script>window.onload=()=>window.print()</script>
+      </body></html>`);
     w.document.close();
   };
-
   return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl font-bold uppercase">Configuración</h1>
 
       <div className="space-y-3 rounded-lg border bg-card p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Ticket className="size-5 text-primary" />
-            <TituloPanel>Códigos Únicos para Volantes (1 Solo Uso)</TituloPanel>
+            <TituloPanel>Volantes Publicitarios y Códigos Únicos (10 × 13 cm)</TituloPanel>
           </div>
           <div className="flex gap-2 text-xs">
             <Badge>{disponibles.length} Disponibles</Badge>
             <Badge variant="secondary">{usados.length} Usados</Badge>
           </div>
         </div>
+
         <div className="grid gap-2 sm:grid-cols-3">
           <Input value={lote} onChange={(e) => setLote(e.target.value)} placeholder="Nombre lote" />
           <Input
@@ -81,7 +93,14 @@ export function Configuracion() {
             <Plus className="mr-2 size-4" /> Generar Códigos
           </Button>
         </div>
-        <div className="flex gap-2">
+
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" onClick={() => imprimirVolantes("frente")}>
+            <Printer className="mr-2 size-3.5" /> Imprimir Cara A (Frente)
+          </Button>
+          <Button type="button" size="sm" onClick={() => imprimirVolantes("reverso")}>
+            <Printer className="mr-2 size-3.5" /> Imprimir Cara B (Reverso + Código)
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -91,12 +110,21 @@ export function Configuracion() {
               toast.success("Códigos copiados");
             }}
           >
-            <Copy className="mr-2 size-3.5" /> Copiar Disponibles
+            <Copy className="mr-2 size-3.5" /> Copiar Códigos
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={imprimir}>
-            <Printer className="mr-2 size-3.5" /> Imprimir Etiquetas
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            onClick={() => {
+              acciones.eliminarTicketsLibres();
+              toast.success("Códigos libres eliminados");
+            }}
+          >
+            <Trash2 className="mr-2 size-3.5" /> Borrar Libres (Pruebas)
           </Button>
         </div>
+
         {tickets.length > 0 ? (
           <div className="grid max-h-40 gap-1.5 overflow-y-auto rounded border p-2 sm:grid-cols-4">
             {tickets.slice(0, 40).map((t) => (
@@ -181,3 +209,4 @@ export function Configuracion() {
     </div>
   );
 }
+

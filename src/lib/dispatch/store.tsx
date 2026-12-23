@@ -69,6 +69,11 @@ function crearAcciones(
   setTickets: Dispatch<SetStateAction<TicketVolante[]>>,
 ) {
   return {
+ eliminarTicketsLibres: (lote?: string) => {
+      setTickets((prev) =>
+        prev.filter((t) => t.usado || (lote && t.lote !== lote)),
+      );
+    },
     generarLoteTickets: (cantidad: number, nombreLote?: string): TicketVolante[] => {
       const lote = (nombreLote || `Lote ${new Date().toLocaleDateString("es-EC")}`).trim();
       const nuevos: TicketVolante[] = [];
