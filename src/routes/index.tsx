@@ -12,41 +12,38 @@ import { useTema } from "@/lib/use-tema";
 
 export const Route = createFileRoute("/")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { vista?: Vista; seccion?: Seccion } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { vista?: Vista; seccion?: Seccion; app?: string } => {
     const vista = search["vista"];
     const seccion = search["seccion"];
+    const app = search["app"];
     return {
       ...(esVista(vista) ? { vista } : {}),
       ...(esSeccion(seccion) ? { seccion } : {}),
+      ...(app === "1" || app === "true" ? { app: "1" } : {}),
     };
   },
   head: () => ({
     meta: [
-      { title: "Despacho GYE — Monitoreo y despacho de transporte" },
+      { title: "Alianza 46 — Despacho y Transporte Seguro" },
       {
         name: "description",
         content:
-          "Centro de control para monitorear y despachar unidades de ruta y taxi en Guayaquil: mapa en vivo, alertas, radio y app del conductor.",
+          "Plataforma de monitoreo, despacho seguro con PIN y solicitud de ruta o taxi.",
       },
-      { property: "og:title", content: "Despacho GYE — Monitoreo y despacho de transporte" },
-      {
-        property: "og:description",
-        content: "Mapa en vivo, despacho de salidas, alertas y radio para flotas de ruta y taxi.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
 });
 
-function Contenido({ vista, seccion }: { vista: Vista; seccion: Seccion }) {
+function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion; modoApp: boolean }) {
   const { estado } = useDespacho();
   useTema(estado.tema);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <TopBar vista={vista} />
+      {!modoApp ? <TopBar vista={vista} /> : null}
       {vista === "administrador" ? <AdminView seccion={seccion} /> : null}
       {vista === "central" ? <CentralView /> : null}
       {vista === "charly" ? <CharlyView /> : null}
@@ -57,10 +54,11 @@ function Contenido({ vista, seccion }: { vista: Vista; seccion: Seccion }) {
 }
 
 function Index() {
-  const { vista = "central", seccion = "mapa" } = Route.useSearch();
+  const { vista = "central", seccion = "mapa", app } = Route.useSearch();
+  const modoApp = app === "1";
   return (
     <DespachoProvider>
-      <Contenido vista={vista} seccion={seccion} />
+      <Contenido vista={vista} seccion={seccion} modoApp={modoApp} />
     </DespachoProvider>
   );
 }

@@ -272,3 +272,11 @@ export const ETIQUETA_VERIFICACION: Record<EstadoVerificacion, string> = {
   verificado: "Verificado",
   rechazado: "Rechazado",
 };
+export interface TicketVolante {
+  codigo: string;
+  lote: string;
+  usado: boolean;
+  usadoPorId?: string | null;
+  usadoPorNombre?: string | null;
+  usadoEn?: string | null;
+}
