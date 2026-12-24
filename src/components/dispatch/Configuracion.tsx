@@ -31,17 +31,23 @@ export function Configuracion() {
     reader.readAsDataURL(file);
   };
 
-  const imprimirVolantes = (cara: "frente" | "reverso") => {
+    const imprimirVolantes = (cara: "frente" | "reverso") => {
     if (!disponibles.length) return toast.error("Genera primero un lote de códigos.");
     const w = window.open("", "_blank", "width=850,height=950");
     if (!w) return;
     const imgUrl = `${window.location.origin}/volante-${cara}.png`;
+    const urlPasajero = encodeURIComponent(`${window.location.origin}/?vista=pasajero&app=1`);
+    const qrUrl = `https://qrserver.com{urlPasajero}`;
     const tarjetas = disponibles
       .map(
         (t) => `
         <div class="volante">
           <img src="${imgUrl}" />
-          ${cara === "reverso" ? `<div class="codigo">${t.codigo}</div>` : ""}
+          ${
+            cara === "reverso"
+              ? `<img class="qr" src="${qrUrl}" /><div class="codigo">${t.codigo}</div>`
+              : ""
+          }
         </div>`,
       )
       .join("");
@@ -51,10 +57,11 @@ export function Configuracion() {
         .grid{display:grid;grid-template-columns:repeat(2,100mm);gap:6mm;justify-content:center}
         .volante{position:relative;width:100mm;height:130mm;border:0.3mm dashed #999;overflow:hidden;page-break-inside:avoid}
         .volante img{width:100%;height:100%;object-fit:fill;display:block}
+        .volante img.qr{position:absolute;top:5.2%;left:7.2%;width:33.5%;height:26.2%;object-fit:contain;background:#fff;border-radius:3mm;padding:1.2mm}
         .codigo{position:absolute;top:15.2%;left:48.5%;width:43.5%;height:8.2%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:17pt;font-weight:900;letter-spacing:1.5px;color:#0b1f3a}
       </style></head><body>
         <div class="grid">${tarjetas}</div>
-        <script>window.onload=()=>window.print()</script>
+        <script>window.onload=()=>setTimeout(()=>window.print(),500)</script>
       </body></html>`);
     w.document.close();
   };
