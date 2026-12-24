@@ -1,14 +1,14 @@
 import { ESTILO_MAPA_POR_DEFECTO, TEMA_POR_DEFECTO, type Estado } from "./types";
 
-export const NOMBRE_APP_POR_DEFECTO = "Despacho GYE";
+export const NOMBRE_APP_POR_DEFECTO = "SIGO ( Sistema Integrado de Gestion Operativa )";
 
 // Datos de ejemplo para la demostración.
 export const ESTADO_INICIAL: Estado = {
   radioGeneral: true,
   transmisionEnVivo: null,
   estiloMapa: ESTILO_MAPA_POR_DEFECTO,
-  nombreApp: NOMBRE_APP_POR_DEFECTO,
-  logoSistema: null,
+ nombreApp: "SIGO",
+  logoSistema: "/logo-sigo.png",
   rutasMapa: [],
   tema: TEMA_POR_DEFECTO,
   sesion: { centralId: null, charlyId: null, conductorId: null, pasajeroId: null },
