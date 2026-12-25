@@ -73,7 +73,7 @@ function PantallaAcceso({
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
 
-  const manejarIngreso = async (e: FormEvent) => {
+   const manejarIngreso = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
     const usr = usuario.trim().toLowerCase();
@@ -88,14 +88,18 @@ function PantallaAcceso({
       let encontrado: SesionStaff | null = null;
 
       if (supabase) {
-        const { data } = await supabase
+        const { data, error: sbError } = await supabase
           .from("usuarios")
-          .select("id, nombre, usuario, clave, rol")
+          .select("*")
           .ilike("usuario", usr)
-          .eq("clave", pwd)
           .maybeSingle();
 
-        if (data) {
+        if (sbError) {
+          setError(`Error Supabase: ${sbError.message}`);
+          return;
+        }
+
+        if (data && String(data.clave ?? "").trim() === pwd) {
           encontrado = {
             id: String(data.id),
             nombre: String(data.nombre ?? data.usuario),
@@ -109,7 +113,7 @@ function PantallaAcceso({
         const local = estado.usuarios.find(
           (u) =>
             u.usuario.trim().toLowerCase() === usr &&
-            u.clave === pwd,
+            String(u.clave ?? "").trim() === pwd,
         );
         if (local) {
           encontrado = {
