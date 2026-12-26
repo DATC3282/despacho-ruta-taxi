@@ -1,15 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import {
-  ClipboardList,
-  Clock,
-  Map as MapIcon,
   Pencil,
   Plus,
-  Printer,
-  Settings,
-  ShieldCheck,
   Trash2,
-  type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -43,7 +35,7 @@ import {
   type RolUsuario,
   type Usuario,
 } from "@/lib/dispatch/types";
-import { SECCIONES, type Seccion } from "@/lib/dispatch/vistas";
+import { type Seccion } from "@/lib/dispatch/vistas";
 
 import { AlertsPanel } from "./AlertsPanel";
 import { BitacoraTurnos } from "./BitacoraTurnos";
@@ -55,15 +47,6 @@ import { GestionRegistros } from "./GestionRegistros";
 import { Informes } from "./Informes";
 import { MapPanel } from "./MapPanel";
 import { Selector } from "./comunes";
-
-const ICONOS: Record<Seccion, LucideIcon> = {
-  mapa: MapIcon,
-  registros: ClipboardList,
-  bitacora: Clock,
-  usuarios: ShieldCheck,
-  configuracion: Settings,
-  informes: Printer,
-};
 
 function Campo({
   etiqueta,
@@ -454,32 +437,7 @@ function Monitoreo() {
 
 export function AdminView({ seccion }: { seccion: Seccion }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav
-        aria-label="Menú de administración"
-        className="flex shrink-0 gap-1 overflow-x-auto border-b bg-sidebar p-2 md:w-52 md:flex-col md:border-b-0 md:border-r"
-      >
-        {SECCIONES.map((s) => {
-          const Icono = ICONOS[s.id];
-          return (
-            <Link
-              key={s.id}
-              to="/"
-              search={{ vista: "administrador", seccion: s.id }}
-              aria-current={s.id === seccion ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium",
-                s.id === seccion
-                  ? "bg-sidebar-accent text-primary"
-                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-              )}
-            >
-              <Icono className="size-4 shrink-0" aria-hidden />
-              {s.nombre}
-            </Link>
-          );
-        })}
-      </nav>
+    <div className="flex min-h-0 flex-1 flex-col">
       {seccion === "mapa" ? (
         <Monitoreo />
       ) : (

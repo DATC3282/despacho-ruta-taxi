@@ -1,16 +1,45 @@
 import { Link } from "@tanstack/react-router";
-import { LogOut, Maximize2, Square } from "lucide-react";
+import {
+  ClipboardList,
+  Clock,
+  LogOut,
+  Map as MapIcon,
+  Maximize2,
+  Menu,
+  Printer,
+  Settings,
+  ShieldCheck,
+  Square,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useDespacho } from "@/lib/dispatch/store";
-import { VISTAS, type Vista } from "@/lib/dispatch/vistas";
+import { SECCIONES, VISTAS, type Seccion, type Vista } from "@/lib/dispatch/vistas";
 
 type SesionStaff = {
   id: string;
   nombre: string;
   usuario: string;
   rol: string;
+};
+
+const ICONOS_ADMIN: Record<Seccion, LucideIcon> = {
+  mapa: MapIcon,
+  registros: ClipboardList,
+  bitacora: Clock,
+  usuarios: ShieldCheck,
+  configuracion: Settings,
+  informes: Printer,
 };
 
 function leerSesionStaff(): SesionStaff | null {
@@ -90,11 +119,48 @@ export function TopBar({
           </p>
         </div>
       </div>
+
+      {vista === "administrador" ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Menú de administración"
+              title="Opciones de Administrador"
+              className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              <Menu className="size-4" aria-hidden />
+              <span>Menú</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuLabel>Panel de Administración</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {SECCIONES.map((s) => {
+              const Icono = ICONOS_ADMIN[s.id];
+              return (
+                <DropdownMenuItem key={s.id} asChild>
+                  <Link
+                    to="/"
+                    search={{ vista: "administrador", seccion: s.id }}
+                    className="flex w-full cursor-pointer items-center gap-2"
+                  >
+                    <Icono className="size-4 text-primary" aria-hidden />
+                    <span>{s.nombre}</span>
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+
       {quien ? (
         <p className="mx-auto hidden font-display text-lg font-semibold uppercase tracking-wide sm:block">
           {quien}
         </p>
       ) : null}
+
       <nav
         aria-label="Selector de vista"
         className={cn("ml-auto flex min-w-0 items-center gap-2", !quien && "flex-1 justify-end")}
