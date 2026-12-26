@@ -1,4 +1,4 @@
-import { Copy, ImagePlus, MapPin, Plus, Printer, Route, Ticket, Trash2 } from "lucide-react";
+import { Copy, ImagePlus, MapPin, Plus, Printer, QrCode, Route, Ticket, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,11 @@ export function Configuracion() {
   const disponibles = tickets.filter((t) => !t.usado);
   const usados = tickets.filter((t) => t.usado);
 
+  const construirQrUrl = () => {
+    const urlPasajero = encodeURIComponent(`${window.location.origin}/?vista=pasajero&app=1`);
+    return ["https://qrserver.com", "?size=350x350&margin=4&data=", urlPasajero].join("");
+  };
+
   const subirLogo = (file?: File) => {
     if (!file) return;
     const reader = new FileReader();
@@ -31,13 +36,12 @@ export function Configuracion() {
     reader.readAsDataURL(file);
   };
 
-    const imprimirVolantes = (cara: "frente" | "reverso") => {
+  const imprimirVolantes = (cara: "frente" | "reverso") => {
     if (!disponibles.length) return toast.error("Genera primero un lote de códigos.");
     const w = window.open("", "_blank", "width=850,height=950");
     if (!w) return;
     const imgUrl = `${window.location.origin}/volante-${cara}.png`;
-    const urlPasajero = encodeURIComponent(`${window.location.origin}/?vista=pasajero&app=1`);
-    const qrUrl = `https://qrserver.com{urlPasajero}`;
+    const qrUrl = construirQrUrl();
     const tarjetas = disponibles
       .map(
         (t) => `
@@ -65,7 +69,84 @@ export function Configuracion() {
       </body></html>`);
     w.document.close();
   };
-  return (
+
+  const imprimirTarjetasUnidades = () => {
+    const w = window.open("", "_blank", "width=900,height=1100");
+    if (!w) return;
+    const qrUrl = construirQrUrl();
+    const logoUrl = estado.logoSistema || `${window.location.origin}/logo-sigo.png`;
+    const tarjetaHtml = `
+      <div class="tarjeta">
+        <div class="cabecera">
+          <img class="logo" src="${logoUrl}" onerror="this.style.display='none'" />
+          <div class="titulos">
+            <div class="sub">TRANSPORTE SEGURO</div>
+            <div class="pri">PIDE O RECUPERA TU APP</div>
+            <div class="coop">ALIANZA 46</div>
+          </div>
+        </div>
+        <div class="cuerpo">
+          <div class="col-qr">
+            <div class="marco-qr"><img src="${qrUrl}" alt="QR App Pasajero" /></div>
+            <div class="escanea">ESCANEA CON TU CÁMARA</div>
+          </div>
+          <div class="col-texto">
+            <div class="item">
+              <div class="pregunta"><span class="punto"></span>¿ERES NUEVO?</div>
+              <p>Ingresa con el código único de tu volante (<b>TR-XXXX</b>) o el código de un familiar afiliado y descarga tu App.</p>
+            </div>
+            <div class="item">
+              <div class="pregunta"><span class="punto"></span>¿CAMBIASTE O PERDISTE TU CELULAR?</div>
+              <p>Toca <b>"Cambié Celular"</b>, ingresa tu cédula y tu código personal para actualizar tu número al instante.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pie">
+          <span>CENTRAL Y OBJETOS PERDIDOS:</span>
+          <span class="caja-tel"></span>
+        </div>
+      </div>`;
+    const seisTarjetas = Array.from({ length: 6 }, () => tarjetaHtml).join("");
+    w.document.write(`
+      <html><head><title>Tarjetas QR Unidades — Alianza 46</title><style>
+        @page{size:A4 portrait;margin:8mm}
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:Arial,Helvetica,sans-serif;color:#0b1f3a;background:#fff}
+        .encabezado-hoja{text-align:center;margin-bottom:4mm}
+        .encabezado-hoja h1{font-size:12pt;font-weight:900;letter-spacing:.4px}
+        .encabezado-hoja p{font-size:8.5pt;color:#475569;margin-top:1mm}
+        .grid{display:grid;grid-template-columns:repeat(2,92mm);gap:5mm;justify-content:center}
+        .tarjeta{width:92mm;height:82mm;border:2.2px solid #0b1f3a;border-radius:4mm;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#fff;page-break-inside:avoid}
+        .cabecera{background:#0b1f3a;color:#fff;padding:2.5mm 3mm;display:flex;align-items:center;gap:2.5mm;border-bottom:2px solid #f59e0b}
+        .logo{width:14mm;height:14mm;object-fit:contain;background:#fff;border-radius:2mm;padding:0.8mm;flex-shrink:0}
+        .titulos{text-align:center;flex:1}
+        .titulos .sub{color:#fbbf24;font-size:8.5pt;font-weight:900;letter-spacing:.5px}
+        .titulos .pri{color:#fff;font-size:9pt;font-weight:800;margin-top:0.5mm}
+        .titulos .coop{color:#fbbf24;font-size:9.5pt;font-weight:900;margin-top:0.5mm}
+        .cuerpo{display:grid;grid-template-columns:33mm 1fr;gap:2.5mm;padding:2.5mm 3mm;align-items:center;flex:1}
+        .col-qr{display:flex;flex-direction:column;align-items:center;text-align:center}
+        .marco-qr{width:29mm;height:29mm;border:1.5px solid #0b1f3a;border-radius:2mm;padding:1mm;background:#fff}
+        .marco-qr img{width:100%;height:100%;object-fit:contain;display:block}
+        .escanea{font-size:6.5pt;font-weight:900;margin-top:1.5mm;line-height:1.15;color:#0b1f3a}
+        .col-texto{display:flex;flex-direction:column;gap:2.2mm}
+        .pregunta{font-size:7.3pt;font-weight:900;color:#0b1f3a;display:flex;align-items:center;gap:1.2mm}
+        .punto{width:2.4mm;height:2.4mm;border-radius:50%;background:#f59e0b;border:1px solid #0b1f3a;flex-shrink:0}
+        .item p{font-size:6.4pt;line-height:1.25;color:#1e293b;margin-top:0.6mm}
+        .pie{background:#f59e0b;border-top:1.8px solid #0b1f3a;padding:1.8mm 3mm;display:flex;align-items:center;justify-content:space-between;gap:2mm;font-size:6.8pt;font-weight:900;color:#0b1f3a}
+        .caja-tel{flex:1;height:4.5mm;background:#fff;border:1px solid #0b1f3a;border-radius:1mm}
+        .nota-pie{text-align:center;font-size:8pt;color:#475569;margin-top:4mm}
+      </style></head><body>
+        <div class="encabezado-hoja">
+          <h1>HOJA DE IMPRESIÓN A4 · TARJETAS QR PARA UNIDADES (6 UNIDADES POR HOJA)</h1>
+          <p>COOPERATIVA DE TAXIS ALIANZA 46 · SAN VICENTE DE PAUL</p>
+        </div>
+        <div class="grid">${seisTarjetas}</div>
+        <div class="nota-pie">Recortar por el borde · Imprimir en papel autoadhesivo o cartulina y plastificar</div>
+        <script>window.onload=()=>setTimeout(()=>window.print(),600)</script>
+      </body></html>`);
+    w.document.close();
+  };
+   return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl font-bold uppercase">Configuración</h1>
 
@@ -73,7 +154,7 @@ export function Configuracion() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Ticket className="size-5 text-primary" />
-            <TituloPanel>Volantes Publicitarios y Códigos Únicos (10 × 13 cm)</TituloPanel>
+            <TituloPanel>Volantes Publicitarios y Tarjetas QR de Unidades</TituloPanel>
           </div>
           <div className="flex gap-2 text-xs">
             <Badge>{disponibles.length} Disponibles</Badge>
@@ -107,6 +188,9 @@ export function Configuracion() {
           </Button>
           <Button type="button" size="sm" onClick={() => imprimirVolantes("reverso")}>
             <Printer className="mr-2 size-3.5" /> Imprimir Cara B (Reverso + Código)
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={imprimirTarjetasUnidades}>
+            <QrCode className="mr-2 size-3.5" /> Imprimir Tarjetas Unidades (QR Real)
           </Button>
           <Button
             type="button"
@@ -216,4 +300,3 @@ export function Configuracion() {
     </div>
   );
 }
-
