@@ -13,11 +13,15 @@ export interface Conductor {
   nombre: string;
   cedula: string;
   telefono: string;
+  direccion?: string;
   licencia: string;
+  licenciaCaducidad?: string;
   /** Foto del rostro */
   foto: string | null;
   /** Copia de cédula (imagen o PDF en vista previa) */
   copiaCedula: string | null;
+  /** Foto de la licencia de conducir */
+  fotoLicencia?: string | null;
   bloqueado: boolean;
   /** Credencial de la app del conductor */
   usuario: string;
@@ -103,6 +107,7 @@ export interface Usuario {
   nombre: string;
   cedula: string;
   telefono: string;
+  direccion?: string;
   usuario: string;
   clave: string;
   rol: RolUsuario;

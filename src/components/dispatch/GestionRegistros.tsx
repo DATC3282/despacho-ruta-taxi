@@ -38,7 +38,6 @@ import { cn } from "@/lib/utils";
 import { nuevoId, useDespacho } from "@/lib/dispatch/store";
 import {
   CENTRO_GUAYAQUIL,
- 
   ETIQUETA_VERIFICACION,
   type Cliente,
   type Conductor,
@@ -58,8 +57,6 @@ const PESTANAS: { id: PestanaRegistro; etiqueta: string; icono: typeof IdCard }[
   { id: "charlys", etiqueta: "Charlys", icono: MapPin },
   { id: "pasajeros", etiqueta: "Pasajeros (App Usuario)", icono: UserCheck },
 ];
-
-/* ---------- Piezas reutilizables ---------- */
 
 function Campo({
   id,
@@ -153,12 +150,16 @@ function CampoArchivoImagen({
           onChange={(ev) => {
             const archivo = ev.target.files?.[0];
             if (!archivo) return;
-            if (archivo.size > 5 * 1024 * 1024) {
-              toast.error("La imagen no debe superar 5 MB");
+            if (archivo.size > 3 * 1024 * 1024) {
+              toast.error("La imagen no debe superar 3 MB");
               ev.target.value = "";
               return;
             }
-            onChange(URL.createObjectURL(archivo));
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === "string") onChange(reader.result);
+            };
+            reader.readAsDataURL(archivo);
           }}
         />
       </div>
@@ -172,7 +173,7 @@ function MiniaturaDoc({
   etiqueta,
   onVer,
 }: {
-  src: string | null;
+  src: string | null | undefined;
   titulo: string;
   etiqueta: string;
   onVer: (titulo: string, url: string) => void;
@@ -282,8 +283,21 @@ function BadgeVerificacion({ estado }: { estado: EstadoVerificacion }) {
   );
 }
 
-/* ---------- Pestaña a) Conductores ---------- */
-
+function BadgeCaducidadLicencia({ fecha }: { fecha?: string }) {
+  if (!fecha) return <span className="text-xs text-muted-foreground">Sin fecha</span>;
+  const hoy = new Date().toISOString().slice(0, 10);
+  const vencida = fecha < hoy;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2 py-0.5 font-mono text-xs font-semibold",
+        vencida ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success",
+      )}
+    >
+      {fecha} {vencida ? "(Vencida)" : ""}
+    </span>
+  );
+}
 function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => void }) {
   const { estado, acciones } = useDespacho();
   const [edit, setEdit] = useState<{ datos: Conductor; unidadId: string } | null>(null);
@@ -295,10 +309,16 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
         nombre: "",
         cedula: "",
         telefono: "",
+        direccion: "",
         licencia: "",
+        licenciaCaducidad: "",
         foto: null,
         copiaCedula: null,
+        fotoLicencia: null,
         bloqueado: false,
+        usuario: "",
+        clave: "",
+        enTurno: false,
       },
       unidadId: "",
     });
@@ -322,10 +342,13 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
             <TableRow>
               <TableHead>Rostro</TableHead>
               <TableHead>Cédula (Doc)</TableHead>
+              <TableHead>Licencia (Doc)</TableHead>
               <TableHead>Nombres</TableHead>
               <TableHead>Cédula</TableHead>
               <TableHead>Teléfono</TableHead>
+              <TableHead>Dirección domiciliaria</TableHead>
               <TableHead>Licencia</TableHead>
+              <TableHead>Caducidad</TableHead>
               <TableHead>Unidad asignada</TableHead>
               <TableHead>Acceso</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -356,10 +379,22 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
                       onVer={onVer}
                     />
                   </TableCell>
+                  <TableCell>
+                    <MiniaturaDoc
+                      src={c.fotoLicencia}
+                      titulo={`Foto de licencia · ${c.nombre}`}
+                      etiqueta={`Licencia de ${c.nombre}`}
+                      onVer={onVer}
+                    />
+                  </TableCell>
                   <TableCell className="font-medium">{c.nombre}</TableCell>
                   <TableCell className="font-mono">{c.cedula}</TableCell>
                   <TableCell className="font-mono">{c.telefono}</TableCell>
+                  <TableCell className="max-w-[180px] truncate">{c.direccion || "—"}</TableCell>
                   <TableCell>{c.licencia}</TableCell>
+                  <TableCell>
+                    <BadgeCaducidadLicencia fecha={c.licenciaCaducidad} />
+                  </TableCell>
                   <TableCell>
                     {unidad ? (
                       <span className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 font-mono text-xs font-semibold">
@@ -403,7 +438,7 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
       >
         {edit ? (
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <CampoArchivoImagen
                 id="cond-foto"
                 etiqueta="Foto del Rostro"
@@ -419,6 +454,16 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
                 nombre={edit.datos.nombre}
                 onVer={onVer}
                 onChange={(copiaCedula) => setEdit({ ...edit, datos: { ...edit.datos, copiaCedula } })}
+              />
+              <CampoArchivoImagen
+                id="cond-licencia-doc"
+                etiqueta="Foto de Licencia"
+                src={edit.datos.fotoLicencia ?? null}
+                nombre={edit.datos.nombre}
+                onVer={onVer}
+                onChange={(fotoLicencia) =>
+                  setEdit({ ...edit, datos: { ...edit.datos, fotoLicencia } })
+                }
               />
             </div>
             <Campo
@@ -444,30 +489,49 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
                 onChange={(telefono) => setEdit({ ...edit, datos: { ...edit.datos, telefono } })}
               />
             </div>
+            <Campo
+              id="cond-direccion"
+              etiqueta="Dirección domiciliaria"
+              valor={edit.datos.direccion ?? ""}
+              max={200}
+              requerido={false}
+              placeholder="Sector, manzana, villa o calle"
+              onChange={(direccion) => setEdit({ ...edit, datos: { ...edit.datos, direccion } })}
+            />
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo
                 id="cond-lic"
-                etiqueta="Licencia"
+                etiqueta="Tipo de Licencia"
                 valor={edit.datos.licencia}
                 max={30}
                 placeholder="Tipo C / D / E"
                 onChange={(licencia) => setEdit({ ...edit, datos: { ...edit.datos, licencia } })}
               />
-              <div className="space-y-1.5">
-                <Label htmlFor="cond-unidad">Unidad Asignada</Label>
-                <Selector
-                  id="cond-unidad"
-                  value={edit.unidadId}
-                  onChange={(ev) => setEdit({ ...edit, unidadId: ev.target.value })}
-                >
-                  <option value="">Sin asignar</option>
-                  {estado.unidades.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      Alias {u.alias} · {u.placa} ({u.modalidad === "ruta" ? "Ruta" : "Taxi"})
-                    </option>
-                  ))}
-                </Selector>
-              </div>
+              <Campo
+                id="cond-lic-cad"
+                etiqueta="Fecha de caducidad de licencia"
+                tipo="date"
+                valor={edit.datos.licenciaCaducidad ?? ""}
+                requerido={false}
+                onChange={(licenciaCaducidad) =>
+                  setEdit({ ...edit, datos: { ...edit.datos, licenciaCaducidad } })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cond-unidad">Unidad Asignada</Label>
+              <Selector
+                id="cond-unidad"
+                value={edit.unidadId}
+                onChange={(ev) => setEdit({ ...edit, unidadId: ev.target.value })}
+              >
+                <option value="">Sin asignar</option>
+                {estado.unidades.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    Alias {u.alias} · {u.placa} ({u.modalidad === "ruta" ? "Ruta" : "Taxi"})
+                  </option>
+                ))}
+              </Selector>
             </div>
           </div>
         ) : null}
@@ -475,9 +539,6 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
     </div>
   );
 }
-
-/* ---------- Pestaña b) Unidades (Vehículos) ---------- */
-
 function TabUnidades({ onVer }: { onVer: (titulo: string, url: string) => void }) {
   const { estado, acciones } = useDespacho();
   const [f, setF] = useState<Unidad | null>(null);
@@ -547,9 +608,7 @@ function TabUnidades({ onVer }: { onVer: (titulo: string, url: string) => void }
                 </TableCell>
                 <TableCell className="font-mono font-bold">{u.alias}</TableCell>
                 <TableCell className="font-mono">{u.placa}</TableCell>
-                <TableCell>
-                  {[u.marca, u.modelo].filter(Boolean).join(" ") || "—"}
-                </TableCell>
+                <TableCell>{[u.marca, u.modelo].filter(Boolean).join(" ") || "—"}</TableCell>
                 <TableCell>{u.color || "—"}</TableCell>
                 <TableCell className="font-mono">{u.anio || "—"}</TableCell>
                 <TableCell>
@@ -676,8 +735,6 @@ function TabUnidades({ onVer }: { onVer: (titulo: string, url: string) => void }
   );
 }
 
-/* ---------- Pestaña c) Charlys (Puntos de Control) ---------- */
-
 function TabCharlys() {
   const { estado, acciones } = useDespacho();
   const charlys = estado.usuarios.filter((u) => u.rol === "charly");
@@ -688,7 +745,9 @@ function TabCharlys() {
     nombre: "",
     cedula: "",
     telefono: "",
+    direccion: "",
     usuario: "",
+    clave: "",
     rol: "charly",
     punto: "",
     lat: CENTRO_GUAYAQUIL[0],
@@ -712,6 +771,7 @@ function TabCharlys() {
               <TableHead>Nombres</TableHead>
               <TableHead>Cédula</TableHead>
               <TableHead>Teléfono</TableHead>
+              <TableHead>Dirección domiciliaria</TableHead>
               <TableHead>Estación / Punto asignado</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead>Comunicación</TableHead>
@@ -724,6 +784,7 @@ function TabCharlys() {
                 <TableCell className="font-medium">{ch.nombre}</TableCell>
                 <TableCell className="font-mono">{ch.cedula || "—"}</TableCell>
                 <TableCell className="font-mono">{ch.telefono || "—"}</TableCell>
+                <TableCell className="max-w-[180px] truncate">{ch.direccion || "—"}</TableCell>
                 <TableCell>{ch.punto || "—"}</TableCell>
                 <TableCell>
                   <span
@@ -745,7 +806,7 @@ function TabCharlys() {
                     <span className="text-xs">{ch.comunicacion ? "Habilitada" : "Bloqueada"}</span>
                   </div>
                 </TableCell>
-                <TableCell>
+                               <TableCell>
                   <BotonesFila
                     nombre={ch.nombre}
                     onEditar={() => setF(ch)}
@@ -797,6 +858,15 @@ function TabCharlys() {
               />
             </div>
             <Campo
+              id="ch-direccion"
+              etiqueta="Dirección domiciliaria"
+              valor={f.direccion ?? ""}
+              max={200}
+              requerido={false}
+              placeholder="Sector, manzana, villa o calle"
+              onChange={(direccion) => setF({ ...f, direccion })}
+            />
+            <Campo
               id="ch-punto"
               etiqueta="Punto de control asignado"
               valor={f.punto}
@@ -830,15 +900,14 @@ function TabCharlys() {
     </div>
   );
 }
-
-/* ---------- Pestaña d) Pasajeros / Usuarios ---------- */
-
 function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void }) {
   const { estado, acciones } = useDespacho();
   const [f, setF] = useState<Cliente | null>(null);
 
   const nuevo = (): Cliente => ({
     id: nuevoId(),
+    codigoUsuario: "",
+    codigoReferido: "",
     nombre: "",
     cedula: "",
     telefono: "",
@@ -1036,8 +1105,6 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
   );
 }
 
-/* ---------- Módulo principal ---------- */
-
 export function GestionRegistros({
   pestanaInicial = "conductores",
 }: {
@@ -1093,7 +1160,7 @@ export function GestionRegistros({
       {pestana === "charlys" ? <TabCharlys /> : null}
       {pestana === "pasajeros" ? <TabPasajeros onVer={abrirVistaPrevia} /> : null}
 
-      <Dialog open={vistaPrevia !== null} onOpenChange={(o) => !o && setVistaPrevia(null)}>
+     <Dialog open={vistaPrevia !== null} onOpenChange={(o) => !o && setVistaPrevia(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{vistaPrevia?.titulo}</DialogTitle>
@@ -1110,4 +1177,3 @@ export function GestionRegistros({
       </Dialog>
     </div>
   );
-}
