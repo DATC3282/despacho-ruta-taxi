@@ -4,10 +4,25 @@ import { cn } from "@/lib/utils";
 import { useDespacho } from "@/lib/dispatch/store";
 import { VISTAS, type Vista } from "@/lib/dispatch/vistas";
 
+function leerRolStaff(): string {
+  try {
+    const raw = localStorage.getItem("sigo_staff_sesion_v1");
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { rol?: string };
+    return String(parsed.rol ?? "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 /** Nombre mostrado al centro de la cabecera según la vista activa. */
 export function TopBar({ vista }: { vista: Vista }) {
   const { estado } = useDespacho();
   const { nombreApp, logoSistema, sesion, usuarios, conductores, unidades, clientes } = estado;
+
+  const rolStaff = leerRolStaff();
+  const esAdmin = rolStaff === "administrador" || rolStaff === "admin";
+  const vistasVisibles = esAdmin ? VISTAS : VISTAS.filter((v) => v.id === vista);
 
   let quien = "";
   if (vista === "administrador") {
@@ -30,7 +45,7 @@ export function TopBar({ vista }: { vista: Vista }) {
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b bg-panel px-4 py-2">
       <div className="flex items-center gap-2">
         <img
-          src={logoSistema || "/favicon.svg"}
+          src={logoSistema || "/logo-sigo.png"}
           alt="Logotipo del sistema"
           className="size-8 rounded object-contain"
         />
@@ -55,7 +70,7 @@ export function TopBar({ vista }: { vista: Vista }) {
           Vista
         </span>
         <div className="flex min-w-0 gap-1 overflow-x-auto rounded-lg border bg-background p-1">
-          {VISTAS.map((v) => (
+          {vistasVisibles.map((v) => (
             <Link
               key={v.id}
               to="/"
