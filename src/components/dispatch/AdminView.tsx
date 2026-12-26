@@ -244,8 +244,8 @@ function Usuarios() {
     const fila: Record<string, unknown> = {
       id: u.id,
       nombre: u.nombre.trim(),
-      cedula: null,
-      telefono: null,
+      cedula: `NO-APLICA-${u.id}`,
+      telefono: "",
       usuario: u.usuario.trim().toLowerCase(),
       rol: u.rol,
       punto: u.punto?.trim() ?? "",
