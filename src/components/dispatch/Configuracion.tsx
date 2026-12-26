@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDespacho } from "@/lib/dispatch/store";
+import { supabase } from "@/lib/supabase";
 import { CENTRO_GUAYAQUIL, type EstiloMapa, type Tema } from "@/lib/dispatch/types";
 import { TituloPanel } from "./comunes";
 
@@ -16,12 +17,37 @@ export function Configuracion() {
   const [lote, setLote] = useState("Lote Alianza 46");
   const [nombreRuta, setNombreRuta] = useState("");
   const [colorRuta, setColorRuta] = useState("#eab308");
+  const [limpiando, setLimpiando] = useState(false);
   const disponibles = tickets.filter((t) => !t.usado);
   const usados = tickets.filter((t) => t.usado);
 
   const construirQrUrl = () => {
     const urlPasajero = encodeURIComponent(`${window.location.origin}/?vista=pasajero&app=1`);
     return ["https://qrserver.com", "?size=350x350&margin=4&data=", urlPasajero].join("");
+  };
+
+  const limpiarTodoPruebas = async () => {
+    if (
+      !window.confirm(
+        "¿Seguro que deseas borrar TODOS los tickets (libres y usados) y los pasajeros registrados con ellos?",
+      )
+    ) {
+      return;
+    }
+    setLimpiando(true);
+    try {
+      acciones.eliminarTicketsLibres();
+      if (supabase) {
+        await supabase.from("clientes").delete().neq("id", "");
+        await supabase.from("tickets_volante").delete().neq("codigo", "");
+      }
+      toast.success("Tickets y pasajeros de prueba eliminados. Recargando...");
+      setTimeout(() => window.location.reload(), 900);
+    } catch {
+      toast.error("No se pudo limpiar en la nube. Revisa tu conexión.");
+    } finally {
+      setLimpiando(false);
+    }
   };
 
   const subirLogo = (file?: File) => {
@@ -146,7 +172,7 @@ export function Configuracion() {
       </body></html>`);
     w.document.close();
   };
-   return (
+    return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl font-bold uppercase">Configuración</h1>
 
@@ -207,12 +233,11 @@ export function Configuracion() {
             type="button"
             size="sm"
             variant="destructive"
-            onClick={() => {
-              acciones.eliminarTicketsLibres();
-              toast.success("Códigos libres eliminados");
-            }}
+            disabled={limpiando}
+            onClick={() => void limpiarTodoPruebas()}
           >
-            <Trash2 className="mr-2 size-3.5" /> Borrar Libres (Pruebas)
+            <Trash2 className="mr-2 size-3.5" />
+            {limpiando ? "Limpiando..." : "Limpiar Pruebas (Tickets y Clientes)"}
           </Button>
         </div>
 
