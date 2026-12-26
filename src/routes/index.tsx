@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { Lock, LogOut, ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 
 import { AdminView } from "@/components/dispatch/AdminView";
 import { CentralView } from "@/components/dispatch/CentralView";
@@ -68,12 +68,13 @@ function PantallaAcceso({
   onLogin: (sesion: SesionStaff) => void;
 }) {
   const { estado } = useDespacho();
+  const navigate = Route.useNavigate();
   const [usuario, setUsuario] = useState("");
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
 
-   const manejarIngreso = async (e: FormEvent) => {
+  const manejarIngreso = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
     const usr = usuario.trim().toLowerCase();
@@ -94,12 +95,7 @@ function PantallaAcceso({
           .ilike("usuario", usr)
           .maybeSingle();
 
-        if (sbError) {
-          setError(`Error Supabase: ${sbError.message}`);
-          return;
-        }
-
-        if (data && String(data.clave ?? "").trim() === pwd) {
+        if (!sbError && data && String(data.clave ?? "").trim() === pwd) {
           encontrado = {
             id: String(data.id),
             nombre: String(data.nombre ?? data.usuario),
@@ -130,13 +126,13 @@ function PantallaAcceso({
         return;
       }
 
-      if (vista === "administrador" && encontrado.rol !== "administrador" && encontrado.rol !== "admin") {
-        setError("Tu usuario no tiene permisos de Administrador.");
-        return;
-      }
-
+      const esAdmin = encontrado.rol === "administrador" || encontrado.rol === "admin";
       localStorage.setItem(STORAGE_SESION, JSON.stringify(encontrado));
       onLogin(encontrado);
+
+      if (!esAdmin && vista === "administrador") {
+        void navigate({ search: { vista: "central" } });
+      }
     } catch {
       setError("No se pudo verificar el acceso. Revisa tu conexión.");
     } finally {
@@ -161,13 +157,13 @@ function PantallaAcceso({
           />
           <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-400">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Acceso Restringido — {vista === "administrador" ? "Administrador" : "Central"}
+            Acceso al Sistema — {estado.nombreApp || "SIGO"}
           </div>
           <h1 className="mt-2 text-xl font-bold text-white">
-            {estado.nombreApp || "SIGO"}
+            Iniciar Sesión
           </h1>
           <p className="mt-1 text-xs text-slate-400">
-            Ingresa tus credenciales autorizadas para continuar
+            Ingresa tus credenciales de Administrador o Central
           </p>
         </div>
 
@@ -179,7 +175,7 @@ function PantallaAcceso({
             <Input
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
-              placeholder="Ej. admin"
+              placeholder="Ej. admin o central"
               autoComplete="username"
               className="border-slate-700 bg-slate-950 text-white"
             />
@@ -220,6 +216,7 @@ function PantallaAcceso({
 
 function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion; modoApp: boolean }) {
   const { estado } = useDespacho();
+  const navigate = Route.useNavigate();
   useTema(estado.tema);
   const [sesion, setSesion] = useState<SesionStaff | null>(() => leerSesionGuardada());
 
@@ -233,6 +230,7 @@ function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion
   const cerrarSesion = () => {
     localStorage.removeItem(STORAGE_SESION);
     setSesion(null);
+    void navigate({ search: { vista: "central" } });
   };
 
   if (requiereLogin && (!sesion || sinPermisoAdmin)) {
@@ -241,22 +239,7 @@ function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      {!modoApp ? (
-        <div className="relative">
-          <TopBar vista={vista} />
-          {requiereLogin && sesion ? (
-            <button
-              type="button"
-              onClick={cerrarSesion}
-              title={`Cerrar sesión (${sesion.nombre})`}
-              className="fixed right-3 bottom-3 z-50 inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/95 px-3 py-1.5 text-xs font-semibold text-slate-200 shadow-lg hover:border-red-500/60 hover:text-red-300"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Salir ({sesion.usuario})
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      {!modoApp ? <TopBar vista={vista} onCerrarSesion={cerrarSesion} /> : null}
       {vista === "administrador" ? <AdminView seccion={seccion} /> : null}
       {vista === "central" ? <CentralView /> : null}
       {vista === "charly" ? <CharlyView /> : null}

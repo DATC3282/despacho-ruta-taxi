@@ -1,26 +1,39 @@
 import { Link } from "@tanstack/react-router";
+import { LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useDespacho } from "@/lib/dispatch/store";
 import { VISTAS, type Vista } from "@/lib/dispatch/vistas";
 
-function leerRolStaff(): string {
+type SesionStaff = {
+  id: string;
+  nombre: string;
+  usuario: string;
+  rol: string;
+};
+
+function leerSesionStaff(): SesionStaff | null {
   try {
     const raw = localStorage.getItem("sigo_staff_sesion_v1");
-    if (!raw) return "";
-    const parsed = JSON.parse(raw) as { rol?: string };
-    return String(parsed.rol ?? "").toLowerCase();
+    return raw ? (JSON.parse(raw) as SesionStaff) : null;
   } catch {
-    return "";
+    return null;
   }
 }
 
 /** Nombre mostrado al centro de la cabecera según la vista activa. */
-export function TopBar({ vista }: { vista: Vista }) {
+export function TopBar({
+  vista,
+  onCerrarSesion,
+}: {
+  vista: Vista;
+  onCerrarSesion?: () => void;
+}) {
   const { estado } = useDespacho();
   const { nombreApp, logoSistema, sesion, usuarios, conductores, unidades, clientes } = estado;
 
-  const rolStaff = leerRolStaff();
+  const staff = leerSesionStaff();
+  const rolStaff = String(staff?.rol ?? "").toLowerCase();
   const esAdmin = rolStaff === "administrador" || rolStaff === "admin";
   const vistasVisibles = esAdmin ? VISTAS : VISTAS.filter((v) => v.id === vista);
 
@@ -42,7 +55,7 @@ export function TopBar({ vista }: { vista: Vista }) {
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b bg-panel px-4 py-2">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-panel px-4 py-2">
       <div className="flex items-center gap-2">
         <img
           src={logoSistema || "/logo-sigo.png"}
@@ -64,7 +77,7 @@ export function TopBar({ vista }: { vista: Vista }) {
       ) : null}
       <nav
         aria-label="Selector de vista"
-        className={cn("flex min-w-0 items-center gap-2", !quien && "flex-1")}
+        className={cn("ml-auto flex min-w-0 items-center gap-2", !quien && "flex-1 justify-end")}
       >
         <span className="hidden text-xs uppercase tracking-widest text-muted-foreground lg:inline">
           Vista
@@ -87,6 +100,17 @@ export function TopBar({ vista }: { vista: Vista }) {
             </Link>
           ))}
         </div>
+        {(vista === "administrador" || vista === "central") && staff && onCerrarSesion ? (
+          <button
+            type="button"
+            onClick={onCerrarSesion}
+            title={`Cerrar sesión (${staff.nombre})`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+          >
+            <LogOut className="size-3.5" />
+            Salir ({staff.usuario})
+          </button>
+        ) : null}
       </nav>
     </header>
   );
