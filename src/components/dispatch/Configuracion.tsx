@@ -1,4 +1,5 @@
 import { Copy, ImagePlus, MapPin, Plus, Printer, QrCode, Route, Ticket, Trash2 } from "lucide-react";
+import QRCode from "qrcode";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +22,13 @@ export function Configuracion() {
   const disponibles = tickets.filter((t) => !t.usado);
   const usados = tickets.filter((t) => t.usado);
 
-  const construirQrUrl = () => {
-    const urlPasajero = encodeURIComponent(`${window.location.origin}/?vista=pasajero&app=1`);
-    return ["https://qrserver.com", "?size=350x350&margin=4&data=", urlPasajero].join("");
+  const generarQrDataUrl = async (): Promise<string> => {
+    const urlPasajero = `${window.location.origin}/?vista=pasajero&app=1`;
+    return QRCode.toDataURL(urlPasajero, {
+      width: 420,
+      margin: 1,
+      color: { dark: "#0b1f3a", light: "#ffffff" },
+    });
   };
 
   const limpiarTodoPruebas = async () => {
@@ -62,12 +67,12 @@ export function Configuracion() {
     reader.readAsDataURL(file);
   };
 
-  const imprimirVolantes = (cara: "frente" | "reverso") => {
+  const imprimirVolantes = async (cara: "frente" | "reverso") => {
     if (!disponibles.length) return toast.error("Genera primero un lote de códigos.");
+    const qrDataUrl = cara === "reverso" ? await generarQrDataUrl() : "";
     const w = window.open("", "_blank", "width=850,height=950");
     if (!w) return;
     const imgUrl = `${window.location.origin}/volante-${cara}.png`;
-    const qrUrl = construirQrUrl();
     const tarjetas = disponibles
       .map(
         (t) => `
@@ -75,7 +80,7 @@ export function Configuracion() {
           <img src="${imgUrl}" />
           ${
             cara === "reverso"
-              ? `<img class="qr" src="${qrUrl}" /><div class="codigo">${t.codigo}</div>`
+              ? `<img class="qr" src="${qrDataUrl}" /><div class="codigo">${t.codigo}</div>`
               : ""
           }
         </div>`,
@@ -88,18 +93,18 @@ export function Configuracion() {
         .volante{position:relative;width:100mm;height:130mm;border:0.3mm dashed #999;overflow:hidden;page-break-inside:avoid}
         .volante img{width:100%;height:100%;object-fit:fill;display:block}
         .volante img.qr{position:absolute;top:5.2%;left:7.2%;width:33.5%;height:26.2%;object-fit:contain;background:#fff;border-radius:3mm;padding:1.2mm}
-        .codigo{position:absolute;top:15.2%;left:48.5%;width:43.5%;height:8.2%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:17pt;font-weight:900;letter-spacing:1.5px;color:#0b1f3a}
+        .codigo{position:absolute;top:11.8%;left:48.5%;width:43.5%;height:8.2%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:17pt;font-weight:900;letter-spacing:1.5px;color:#0b1f3a}
       </style></head><body>
         <div class="grid">${tarjetas}</div>
-        <script>window.onload=()=>setTimeout(()=>window.print(),500)</script>
+        <script>window.onload=()=>setTimeout(()=>window.print(),400)</script>
       </body></html>`);
     w.document.close();
   };
 
-  const imprimirTarjetasUnidades = () => {
+  const imprimirTarjetasUnidades = async () => {
+    const qrDataUrl = await generarQrDataUrl();
     const w = window.open("", "_blank", "width=900,height=1100");
     if (!w) return;
-    const qrUrl = construirQrUrl();
     const logoUrl = estado.logoSistema || `${window.location.origin}/logo-sigo.png`;
     const tarjetaHtml = `
       <div class="tarjeta">
@@ -113,7 +118,7 @@ export function Configuracion() {
         </div>
         <div class="cuerpo">
           <div class="col-qr">
-            <div class="marco-qr"><img src="${qrUrl}" alt="QR App Pasajero" /></div>
+            <div class="marco-qr"><img src="${qrDataUrl}" alt="QR App Pasajero" /></div>
             <div class="escanea">ESCANEA CON TU CÁMARA</div>
           </div>
           <div class="col-texto">
@@ -168,7 +173,7 @@ export function Configuracion() {
         </div>
         <div class="grid">${seisTarjetas}</div>
         <div class="nota-pie">Recortar por el borde · Imprimir en papel autoadhesivo o cartulina y plastificar</div>
-        <script>window.onload=()=>setTimeout(()=>window.print(),600)</script>
+        <script>window.onload=()=>setTimeout(()=>window.print(),400)</script>
       </body></html>`);
     w.document.close();
   };
@@ -209,13 +214,13 @@ export function Configuracion() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => imprimirVolantes("frente")}>
+          <Button type="button" size="sm" onClick={() => void imprimirVolantes("frente")}>
             <Printer className="mr-2 size-3.5" /> Imprimir Cara A (Frente)
           </Button>
-          <Button type="button" size="sm" onClick={() => imprimirVolantes("reverso")}>
+          <Button type="button" size="sm" onClick={() => void imprimirVolantes("reverso")}>
             <Printer className="mr-2 size-3.5" /> Imprimir Cara B (Reverso + Código)
           </Button>
-          <Button type="button" size="sm" variant="secondary" onClick={imprimirTarjetasUnidades}>
+          <Button type="button" size="sm" variant="secondary" onClick={() => void imprimirTarjetasUnidades()}>
             <QrCode className="mr-2 size-3.5" /> Imprimir Tarjetas Unidades (QR Real)
           </Button>
           <Button
