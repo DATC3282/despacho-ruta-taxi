@@ -217,8 +217,8 @@ function Usuarios() {
         data.map((r) => ({
           id: String(r.id),
           nombre: String(r.nombre ?? ""),
-          cedula: String(r.cedula ?? ""),
-          telefono: String(r.telefono ?? ""),
+          cedula: "",
+          telefono: "",
           usuario: String(r.usuario ?? ""),
           clave: String(r.clave ?? ""),
           rol: (r.rol as RolUsuario) || "central",
@@ -239,13 +239,13 @@ function Usuarios() {
   const usuariosMostrados: UsuarioConClave[] = listaNube ?? estado.usuarios;
 
   const guardarEnNube = async (u: UsuarioConClave) => {
-    acciones.guardarUsuario(u);
+    acciones.guardarUsuario({ ...u, cedula: "", telefono: "" });
     if (!supabase) return;
     const fila: Record<string, unknown> = {
       id: u.id,
       nombre: u.nombre.trim(),
-      cedula: u.cedula.trim(),
-      telefono: u.telefono.trim(),
+      cedula: null,
+      telefono: null,
       usuario: u.usuario.trim().toLowerCase(),
       rol: u.rol,
       punto: u.punto?.trim() ?? "",
@@ -290,8 +290,6 @@ function Usuarios() {
           <TableHeader>
             <TableRow>
               <TableHead>Nombre</TableHead>
-              <TableHead>Cédula</TableHead>
-              <TableHead>Teléfono</TableHead>
               <TableHead>Usuario</TableHead>
               <TableHead>Contraseña</TableHead>
               <TableHead>Rol</TableHead>
@@ -304,8 +302,6 @@ function Usuarios() {
             {usuariosMostrados.map((u) => (
               <TableRow key={u.id}>
                 <TableCell className="font-medium">{u.nombre}</TableCell>
-                <TableCell className="font-mono">{u.cedula || "—"}</TableCell>
-                <TableCell className="font-mono">{u.telefono || "—"}</TableCell>
                 <TableCell className="font-mono">{u.usuario}</TableCell>
                 <TableCell className="font-mono">{u.clave ? "••••••" : "Sin clave"}</TableCell>
                 <TableCell>{ETIQUETA_ROL[u.rol]}</TableCell>
@@ -345,23 +341,6 @@ function Usuarios() {
         {f ? (
           <>
             <Campo etiqueta="Nombre" valor={f.nombre} onChange={(nombre) => setF({ ...f, nombre })} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo
-                etiqueta="Cédula"
-                valor={f.cedula}
-                max={13}
-                requerido={false}
-                onChange={(cedula) => setF({ ...f, cedula })}
-              />
-              <Campo
-                etiqueta="Teléfono"
-                valor={f.telefono}
-                max={15}
-                tipo="tel"
-                requerido={false}
-                onChange={(telefono) => setF({ ...f, telefono })}
-              />
-            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo
                 etiqueta="Usuario"
