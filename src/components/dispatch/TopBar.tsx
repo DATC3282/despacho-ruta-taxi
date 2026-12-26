@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { LogOut, Maximize2, Square } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { useDespacho } from "@/lib/dispatch/store";
@@ -31,6 +32,25 @@ export function TopBar({
 }) {
   const { estado } = useDespacho();
   const { nombreApp, logoSistema, sesion, usuarios, conductores, unidades, clientes } = estado;
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
+
+  useEffect(() => {
+    const alCambiar = () => setPantallaCompleta(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", alCambiar);
+    return () => document.removeEventListener("fullscreenchange", alCambiar);
+  }, []);
+
+  const alternarPantallaCompleta = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      /* Ignora si el navegador bloquea fullscreen */
+    }
+  };
 
   const staff = leerSesionStaff();
   const rolStaff = String(staff?.rol ?? "").toLowerCase();
@@ -100,6 +120,26 @@ export function TopBar({
             </Link>
           ))}
         </div>
+        {(vista === "administrador" || vista === "central") ? (
+          <button
+            type="button"
+            onClick={() => void alternarPantallaCompleta()}
+            title={pantallaCompleta ? "Volver a pantalla normal" : "Expandir a pantalla completa"}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+          >
+            {pantallaCompleta ? (
+              <>
+                <Square className="size-3.5" />
+                <span className="hidden xl:inline">Pantalla normal</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="size-3.5" />
+                <span className="hidden xl:inline">Pantalla completa</span>
+              </>
+            )}
+          </button>
+        ) : null}
         {(vista === "administrador" || vista === "central") && staff && onCerrarSesion ? (
           <button
             type="button"
