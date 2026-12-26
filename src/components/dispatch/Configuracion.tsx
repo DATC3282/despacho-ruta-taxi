@@ -163,8 +163,9 @@ export function Configuracion() {
         .pregunta{font-size:7.3pt;font-weight:900;color:#0b1f3a;display:flex;align-items:center;gap:1.2mm}
         .punto{width:2.4mm;height:2.4mm;border-radius:50%;background:#f59e0b;border:1px solid #0b1f3a;flex-shrink:0}
         .item p{font-size:6.4pt;line-height:1.25;color:#1e293b;margin-top:0.6mm}
-        .pie{background:#f59e0b;border-top:1.8px solid #0b1f3a;padding:1.8mm 3mm;display:flex;align-items:center;justify-content:space-between;gap:2mm;font-size:6.8pt;font-weight:900;color:#0b1f3a}
-        .caja-tel{flex:1;height:4.5mm;background:#fff;border:1px solid #0b1f3a;border-radius:1mm}
+       .pie{background:#f59e0b;border-top:2px solid #0b1f3a;padding:2.2mm 3mm;display:flex;align-items:center;gap:2.5mm;color:#0b1f3a}
+       .pie span:first-child{font-size:6.4pt;font-weight:900;letter-spacing:0.2px;white-space:nowrap;flex-shrink:0}
+       .caja-tel{flex:1;height:7.5mm;background:#fff;border:1.5px solid #0b1f3a;border-radius:1.8mm}
         .nota-pie{text-align:center;font-size:8pt;color:#475569;margin-top:4mm}
       </style></head><body>
         <div class="encabezado-hoja">
