@@ -62,7 +62,7 @@ export function PasajeroView() {
   };
 
   const handleRegistro = () => {
-    if (!nombre.trim() || !cedula.trim() || !telefono.trim() || !direccion.trim() || !codigoReferido.trim()) {
+    if (!nombre.trim() || !cedula.trim() || !telefono.trim() || !codigoReferido.trim()) {
       return toast.error("Completa todos los campos obligatorios y el código de volante/referido.");
     }
     if (!foto || !copiaCedula) return toast.error("Debes subir tu selfie y foto de cédula.");
@@ -118,7 +118,7 @@ export function PasajeroView() {
                 <div className="space-y-1"><Label>Cédula *</Label><Input placeholder="09XXXXXXXX" value={cedula} onChange={(e) => setCedula(e.target.value)} /></div>
                 <div className="space-y-1"><Label>Celular *</Label><Input placeholder="09XXXXXXXX" value={telefono} onChange={(e) => setTelefono(e.target.value)} /></div>
               </div>
-              <div className="space-y-1"><Label>Dirección *</Label><Input placeholder="Sector, mz, villa" value={direccion} onChange={(e) => setDireccion(e.target.value)} /></div>
+              <div className="space-y-1"><Label>Dirección (Opcional)</Label><Input placeholder="Sector, mz, villa" value={direccion} onChange={(e) => setDireccion(e.target.value)} /></div>
               <div className="space-y-1"><Label>Correo (Opcional)</Label><Input type="email" placeholder="correo@ejemplo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} /></div>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div className="space-y-1"><Label className="text-xs">Selfie *</Label><Input type="file" accept="image/*" capture="user" onChange={(e) => leerArchivo(e.target.files?.[0], setFoto)} />{foto ? <span className="text-[11px] text-success">Lista ✓</span> : null}</div>
@@ -155,8 +155,7 @@ export function PasajeroView() {
       </div>
     );
   }
-
-  const solActiva = estado.solicitudes.find((s) => s.pasajeroId === pasajeroActivo.id && s.estado !== "finalizada" && s.estado !== "cancelada");
+    const solActiva = estado.solicitudes.find((s) => s.pasajeroId === pasajeroActivo.id && s.estado !== "finalizada" && s.estado !== "cancelada");
   const unidad = solActiva?.unidadId ? estado.unidades.find((u) => u.id === solActiva.unidadId) : estado.unidades.find((u) => u.pasajeroId === pasajeroActivo.id);
   const conductor = unidad?.conductorId ? estado.conductores.find((c) => c.id === unidad.conductorId) : null;
 
