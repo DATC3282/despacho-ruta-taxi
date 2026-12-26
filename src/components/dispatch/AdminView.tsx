@@ -419,12 +419,12 @@ function Monitoreo() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto space-y-3 pr-0.5">
-          {tab === "despacho" ? (
-            <>
-              <AlertsPanel />
-              <ColaSalida />
-            </>
-          ) : null}
+           {tab === "despacho" ? (
+         <>
+           <AlertsPanel compacto />
+           <ColaSalida />
+         </>
+       ) : null}
           {tab === "mensajes" ? (
             <CommsPanel className="h-full min-h-0" autor={autor} />
           ) : null}
