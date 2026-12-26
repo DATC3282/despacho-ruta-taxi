@@ -104,120 +104,124 @@ export function TopBar({
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-panel px-4 py-2">
-      <div className="flex items-center gap-2">
-        <img
-          src={logoSistema || "/logo-sigo.png"}
-          alt="Logotipo del sistema"
-          className="size-8 rounded object-contain"
-        />
-        <div className="leading-tight">
-          <p className="font-display text-xl font-bold uppercase tracking-wider">{nombreApp}</p>
-          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-success" aria-hidden />
-            Monitoreo en vivo · Ruta y Taxi
-          </p>
+    <header className="flex flex-col gap-2 border-b bg-panel px-4 py-2">
+      {/* Fila superior: Logotipo + Nombre de usuario centrado */}
+      <div className="relative flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <img
+            src={logoSistema || "/logo-sigo.png"}
+            alt="Logotipo del sistema"
+            className="size-8 rounded object-contain"
+          />
+          <div className="leading-tight">
+            <p className="font-display text-xl font-bold uppercase tracking-wider">{nombreApp}</p>
+            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-success" aria-hidden />
+              Monitoreo en vivo · Ruta y Taxi
+            </p>
+          </div>
         </div>
+        {quien ? (
+          <p className="hidden font-display text-lg font-semibold uppercase tracking-wide sm:block md:absolute md:left-1/2 md:-translate-x-1/2">
+            {quien}
+          </p>
+        ) : null}
       </div>
 
-      {vista === "administrador" ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+      {/* Segunda fila: Menú abajo a la izquierda + Vistas + Pantalla completa + Salir */}
+      <div className="flex flex-wrap items-center gap-2">
+        {vista === "administrador" ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Menú de administración"
+                title="Opciones de Administrador"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+              >
+                <Menu className="size-4" aria-hidden />
+                <span>Menú</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56">
+              <DropdownMenuLabel>Panel de Administración</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {SECCIONES.map((s) => {
+                const Icono = ICONOS_ADMIN[s.id];
+                return (
+                  <DropdownMenuItem key={s.id} asChild>
+                    <Link
+                      to="/"
+                      search={{ vista: "administrador", seccion: s.id }}
+                      className="flex w-full cursor-pointer items-center gap-2"
+                    >
+                      <Icono className="size-4 text-primary" aria-hidden />
+                      <span>{s.nombre}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+
+        <nav
+          aria-label="Selector de vista"
+          className="ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
+        >
+          <div className="flex min-w-0 gap-1 overflow-x-auto rounded-lg border bg-background p-1">
+            {vistasVisibles.map((v) => (
+              <Link
+                key={v.id}
+                to="/"
+                search={{ vista: v.id }}
+                aria-current={v.id === vista ? "page" : undefined}
+                className={cn(
+                  "whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  v.id === vista
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                )}
+              >
+                {v.nombre}
+              </Link>
+            ))}
+          </div>
+
+          {(vista === "administrador" || vista === "central") ? (
             <button
               type="button"
-              aria-label="Menú de administración"
-              title="Opciones de Administrador"
-              className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+              onClick={() => void alternarPantallaCompleta()}
+              title={pantallaCompleta ? "Volver a pantalla normal" : "Expandir a pantalla completa"}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
-              <Menu className="size-4" aria-hidden />
-              <span>Menú</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuLabel>Panel de Administración</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {SECCIONES.map((s) => {
-              const Icono = ICONOS_ADMIN[s.id];
-              return (
-                <DropdownMenuItem key={s.id} asChild>
-                  <Link
-                    to="/"
-                    search={{ vista: "administrador", seccion: s.id }}
-                    className="flex w-full cursor-pointer items-center gap-2"
-                  >
-                    <Icono className="size-4 text-primary" aria-hidden />
-                    <span>{s.nombre}</span>
-                  </Link>
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-
-      {quien ? (
-        <p className="mx-auto hidden font-display text-lg font-semibold uppercase tracking-wide sm:block">
-          {quien}
-        </p>
-      ) : null}
-
-      <nav
-        aria-label="Selector de vista"
-        className={cn("ml-auto flex min-w-0 items-center gap-2", !quien && "flex-1 justify-end")}
-      >
-        <span className="hidden text-xs uppercase tracking-widest text-muted-foreground lg:inline">
-          Vista
-        </span>
-        <div className="flex min-w-0 gap-1 overflow-x-auto rounded-lg border bg-background p-1">
-          {vistasVisibles.map((v) => (
-            <Link
-              key={v.id}
-              to="/"
-              search={{ vista: v.id }}
-              aria-current={v.id === vista ? "page" : undefined}
-              className={cn(
-                "whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                v.id === vista
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              {pantallaCompleta ? (
+                <>
+                  <Square className="size-3.5" />
+                  <span className="hidden xl:inline">Pantalla normal</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="size-3.5" />
+                  <span className="hidden xl:inline">Pantalla completa</span>
+                </>
               )}
+            </button>
+          ) : null}
+
+          {(vista === "administrador" || vista === "central") && staff && onCerrarSesion ? (
+            <button
+              type="button"
+              onClick={onCerrarSesion}
+              title={`Cerrar sesión (${staff.nombre})`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
             >
-              {v.nombre}
-            </Link>
-          ))}
-        </div>
-        {(vista === "administrador" || vista === "central") ? (
-          <button
-            type="button"
-            onClick={() => void alternarPantallaCompleta()}
-            title={pantallaCompleta ? "Volver a pantalla normal" : "Expandir a pantalla completa"}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
-          >
-            {pantallaCompleta ? (
-              <>
-                <Square className="size-3.5" />
-                <span className="hidden xl:inline">Pantalla normal</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="size-3.5" />
-                <span className="hidden xl:inline">Pantalla completa</span>
-              </>
-            )}
-          </button>
-        ) : null}
-        {(vista === "administrador" || vista === "central") && staff && onCerrarSesion ? (
-          <button
-            type="button"
-            onClick={onCerrarSesion}
-            title={`Cerrar sesión (${staff.nombre})`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
-          >
-            <LogOut className="size-3.5" />
-            Salir ({staff.usuario})
-          </button>
-        ) : null}
-      </nav>
+              <LogOut className="size-3.5" />
+              Salir ({staff.usuario})
+            </button>
+          ) : null}
+        </nav>
+      </div>
     </header>
   );
 }
