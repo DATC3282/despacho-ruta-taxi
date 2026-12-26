@@ -163,9 +163,9 @@ export function Configuracion() {
         .pregunta{font-size:7.3pt;font-weight:900;color:#0b1f3a;display:flex;align-items:center;gap:1.2mm}
         .punto{width:2.4mm;height:2.4mm;border-radius:50%;background:#f59e0b;border:1px solid #0b1f3a;flex-shrink:0}
         .item p{font-size:6.4pt;line-height:1.25;color:#1e293b;margin-top:0.6mm}
-       .pie{background:#f59e0b;border-top:2px solid #0b1f3a;padding:2.2mm 3mm;display:flex;align-items:center;gap:2.5mm;color:#0b1f3a}
-       .pie span:first-child{font-size:6.4pt;font-weight:900;letter-spacing:0.2px;white-space:nowrap;flex-shrink:0}
-       .caja-tel{flex:1;height:7.5mm;background:#fff;border:1.5px solid #0b1f3a;border-radius:1.8mm}
+       .pie{background:#f59e0b;border-top:2px solid #0b1f3a;padding:1.5mm 2.5mm;display:flex;align-items:center;gap:2mm;color:#0b1f3a;height:13.5mm}
+       .pie span:first-child{font-size:6.2pt;font-weight:900;letter-spacing:-0.2px;white-space:nowrap;flex-shrink:0;display:inline-block;transform:scaleY(2.05);transform-origin:left center}
+.caja-tel{flex:1;height:10.5mm;background:#fff;border:1.5px solid #0b1f3a;border-radius:1.8mm}
         .nota-pie{text-align:center;font-size:8pt;color:#475569;margin-top:4mm}
       </style></head><body>
         <div class="encabezado-hoja">
