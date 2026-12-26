@@ -63,7 +63,7 @@ export function CentralView() {
       <div
         role="tablist"
         aria-label="Módulos de Central"
-        className="flex shrink-0 gap-1 border-b bg-sidebar px-3 py-1.5"
+        className="flex shrink-0 items-center gap-1 border-b bg-sidebar px-3 py-1.5"
       >
         <button
           type="button"
@@ -95,6 +95,25 @@ export function CentralView() {
           <ClipboardList className="size-3.5" aria-hidden />
           Gestión de Registros
         </button>
+
+        {modoVista === "monitoreo" ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestana === "mensajes"}
+            onClick={() => setPestana("mensajes")}
+            className={cn(
+              "ml-auto flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors",
+              pestana === "mensajes"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+            )}
+          >
+            <MessageSquare className="size-3.5 shrink-0" aria-hidden />
+            <span>Mensajes</span>
+            <BadgeContador cantidad={totalMensajes} />
+          </button>
+        ) : null}
       </div>
 
       {modoVista === "registros" ? (
@@ -112,7 +131,7 @@ export function CentralView() {
             <div
               role="tablist"
               aria-label="Secciones del panel operativo"
-              className="sticky top-0 z-10 grid shrink-0 grid-cols-3 gap-1 border-b bg-card p-1.5"
+              className="sticky top-0 z-10 grid shrink-0 grid-cols-2 gap-1.5 border-b bg-card p-1.5"
             >
               <button
                 type="button"
@@ -120,13 +139,13 @@ export function CentralView() {
                 aria-selected={pestana === "despacho"}
                 onClick={() => setPestana("despacho")}
                 className={cn(
-                  "flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition-colors",
+                  "flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors",
                   pestana === "despacho"
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
-                <Send className="size-3 shrink-0" aria-hidden />
+                <Send className="size-3.5 shrink-0" aria-hidden />
                 <span>Despacho</span>
                 <BadgeContador cantidad={alertasActivas} urgente={pestana !== "despacho"} />
               </button>
@@ -136,31 +155,15 @@ export function CentralView() {
                 aria-selected={pestana === "pedidos"}
                 onClick={() => setPestana("pedidos")}
                 className={cn(
-                  "flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition-colors",
+                  "flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors",
                   pestana === "pedidos"
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
-                <KeyRound className="size-3 shrink-0" aria-hidden />
-                <span className="truncate">Pedidos &amp; PIN</span>
+                <KeyRound className="size-3.5 shrink-0" aria-hidden />
+                <span>Pedidos &amp; PIN</span>
                 <BadgeContador cantidad={pedidosActivos} urgente={pestana !== "pedidos"} />
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={pestana === "mensajes"}
-                onClick={() => setPestana("mensajes")}
-                className={cn(
-                  "flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition-colors",
-                  pestana === "mensajes"
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                )}
-              >
-                <MessageSquare className="size-3 shrink-0" aria-hidden />
-                <span>Mensajes</span>
-                <BadgeContador cantidad={totalMensajes} />
               </button>
             </div>
 
