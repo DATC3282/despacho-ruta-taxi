@@ -90,6 +90,7 @@ function Campo({
         value={valor}
         required={requerido}
         maxLength={max}
+        autoComplete="new-password"
         onChange={(ev) => onChange(ev.target.value)}
       />
     </div>
