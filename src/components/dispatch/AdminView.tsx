@@ -1,10 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
-  Bus,
   ClipboardList,
-  Contact,
-  Clock, 
-  IdCard,
+  Clock,
   Map as MapIcon,
   Pencil,
   Plus,
@@ -38,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 import { nuevoId, useDespacho } from "@/lib/dispatch/store";
 import {
   CENTRO_GUAYAQUIL,
@@ -65,9 +63,7 @@ const ICONOS: Record<Seccion, LucideIcon> = {
   usuarios: ShieldCheck,
   configuracion: Settings,
   informes: Printer,
-  };
-
-/* ---------- Usuarios del Sistema ---------- */
+};
 
 function Campo({
   etiqueta,
@@ -192,23 +188,90 @@ function Acciones({
   );
 }
 
-const usuarioVacio = (): Usuario => ({
+type UsuarioConClave = Usuario & { clave?: string };
+
+const usuarioVacio = (): UsuarioConClave => ({
   id: nuevoId(),
   nombre: "",
   cedula: "",
   telefono: "",
   usuario: "",
-  rol: "charly",
+  clave: "",
+  rol: "central",
   punto: "",
   lat: CENTRO_GUAYAQUIL[0],
   lng: CENTRO_GUAYAQUIL[1],
   comunicacion: true,
   ingresado: false,
 });
-
 function Usuarios() {
   const { estado, acciones } = useDespacho();
-  const [f, setF] = useState<Usuario | null>(null);
+  const [f, setF] = useState<UsuarioConClave | null>(null);
+  const [listaNube, setListaNube] = useState<UsuarioConClave[] | null>(null);
+
+  const recargarNube = async () => {
+    if (!supabase) return;
+    const { data } = await supabase.from("usuarios").select("*").order("nombre");
+    if (Array.isArray(data)) {
+      setListaNube(
+        data.map((r) => ({
+          id: String(r.id),
+          nombre: String(r.nombre ?? ""),
+          cedula: String(r.cedula ?? ""),
+          telefono: String(r.telefono ?? ""),
+          usuario: String(r.usuario ?? ""),
+          clave: String(r.clave ?? ""),
+          rol: (r.rol as RolUsuario) || "central",
+          punto: String(r.punto ?? ""),
+          lat: Number(r.lat ?? CENTRO_GUAYAQUIL[0]),
+          lng: Number(r.lng ?? CENTRO_GUAYAQUIL[1]),
+          comunicacion: r.comunicacion !== false,
+          ingresado: Boolean(r.ingresado),
+        })),
+      );
+    }
+  };
+
+  useState(() => {
+    void recargarNube();
+  });
+
+  const usuariosMostrados: UsuarioConClave[] = listaNube ?? estado.usuarios;
+
+  const guardarEnNube = async (u: UsuarioConClave) => {
+    acciones.guardarUsuario(u);
+    if (!supabase) return;
+    const fila: Record<string, unknown> = {
+      id: u.id,
+      nombre: u.nombre.trim(),
+      cedula: u.cedula.trim(),
+      telefono: u.telefono.trim(),
+      usuario: u.usuario.trim().toLowerCase(),
+      rol: u.rol,
+      punto: u.punto?.trim() ?? "",
+      lat: u.lat,
+      lng: u.lng,
+      comunicacion: u.comunicacion,
+      ingresado: u.ingresado,
+    };
+    if (u.clave && u.clave.trim()) {
+      fila.clave = u.clave.trim();
+    }
+    const { error } = await supabase.from("usuarios").upsert(fila);
+    if (error) {
+      toast.error(`Error al guardar en Supabase: ${error.message}`);
+    } else {
+      await recargarNube();
+    }
+  };
+
+  const eliminarEnNube = async (id: string) => {
+    acciones.eliminarUsuario(id);
+    if (!supabase) return;
+    await supabase.from("usuarios").delete().eq("id", id);
+    await recargarNube();
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -216,7 +279,7 @@ function Usuarios() {
           <h1 className="truncate font-display text-3xl font-bold uppercase tracking-wide">
             Usuarios del Sistema
           </h1>
-          <p className="text-sm text-muted-foreground">{estado.usuarios.length} registrados</p>
+          <p className="text-sm text-muted-foreground">{usuariosMostrados.length} registrados</p>
         </div>
         <Button onClick={() => setF(usuarioVacio())}>
           <Plus aria-hidden /> Nuevo usuario
@@ -230,6 +293,7 @@ function Usuarios() {
               <TableHead>Cédula</TableHead>
               <TableHead>Teléfono</TableHead>
               <TableHead>Usuario</TableHead>
+              <TableHead>Contraseña</TableHead>
               <TableHead>Rol</TableHead>
               <TableHead>Punto de control</TableHead>
               <TableHead>Comunicación</TableHead>
@@ -237,12 +301,13 @@ function Usuarios() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {estado.usuarios.map((u) => (
+            {usuariosMostrados.map((u) => (
               <TableRow key={u.id}>
                 <TableCell className="font-medium">{u.nombre}</TableCell>
                 <TableCell className="font-mono">{u.cedula || "—"}</TableCell>
                 <TableCell className="font-mono">{u.telefono || "—"}</TableCell>
                 <TableCell className="font-mono">{u.usuario}</TableCell>
+                <TableCell className="font-mono">{u.clave ? "••••••" : "Sin clave"}</TableCell>
                 <TableCell>{ETIQUETA_ROL[u.rol]}</TableCell>
                 <TableCell>{u.rol === "charly" ? u.punto : "—"}</TableCell>
                 <TableCell>
@@ -263,7 +328,7 @@ function Usuarios() {
                   <Acciones
                     nombre={u.nombre}
                     onEditar={() => setF(u)}
-                    onEliminar={() => acciones.eliminarUsuario(u.id)}
+                    onEliminar={() => void eliminarEnNube(u.id)}
                   />
                 </TableCell>
               </TableRow>
@@ -275,7 +340,7 @@ function Usuarios() {
         titulo="Usuario del Sistema"
         abierto={f !== null}
         onCerrar={() => setF(null)}
-        onGuardar={() => f && acciones.guardarUsuario(f)}
+        onGuardar={() => f && void guardarEnNube(f)}
       >
         {f ? (
           <>
@@ -304,16 +369,24 @@ function Usuarios() {
                 max={40}
                 onChange={(usuario) => setF({ ...f, usuario })}
               />
-              <CampoSelector
-                etiqueta="Rol"
-                valor={f.rol}
-                onChange={(v) => setF({ ...f, rol: v as RolUsuario })}
-              >
-                <option value="administrador">Administrador</option>
-                <option value="central">Central</option>
-                <option value="charly">Charly</option>
-              </CampoSelector>
+              <Campo
+                etiqueta="Contraseña"
+                valor={f.clave ?? ""}
+                max={50}
+                tipo="text"
+                requerido={!f.clave}
+                onChange={(clave) => setF({ ...f, clave })}
+              />
             </div>
+            <CampoSelector
+              etiqueta="Rol"
+              valor={f.rol}
+              onChange={(v) => setF({ ...f, rol: v as RolUsuario })}
+            >
+              <option value="administrador">Administrador</option>
+              <option value="central">Central</option>
+              <option value="charly">Charly</option>
+            </CampoSelector>
             {f.rol === "charly" ? (
               <Campo
                 etiqueta="Punto de control"
@@ -327,9 +400,6 @@ function Usuarios() {
     </div>
   );
 }
-
-/* ---------- Mapa y Monitoreo ---------- */
-
 function Monitoreo() {
   const { estado } = useDespacho();
   const [tab, setTab] = useState<"despacho" | "mensajes" | "control">("despacho");
