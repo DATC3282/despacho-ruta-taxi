@@ -6,8 +6,9 @@ import {
   Moon,
   ShieldAlert,
   Sun,
+  WifiOff,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,33 @@ export function CharlyView() {
   const { estado, acciones } = useDespacho();
   const charly = estado.usuarios.find((u) => u.rol === "charly" && u.id === estado.sesion.charlyId);
   const [mapaAmpliado, setMapaAmpliado] = useState(false);
+    const [gpsApagado, setGpsApagado] = useState(false);
+
+  const verificarGps = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsApagado(true);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      () => setGpsApagado(false),
+      () => setGpsApagado(true),
+      { enableHighAccuracy: true, timeout: 6000 },
+    );
+  };
+
+  useEffect(() => {
+    if (!charly) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsApagado(true);
+      return;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      () => setGpsApagado(false),
+      () => setGpsApagado(true),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [charly?.id]);
   const [tema, setTema] = useState<"oscuro" | "claro">(() => {
     if (typeof window === "undefined") return "oscuro";
     return window.localStorage.getItem(STORAGE_TEMA_CHARLY) === "claro" ? "claro" : "oscuro";

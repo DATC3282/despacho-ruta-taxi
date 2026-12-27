@@ -19,6 +19,7 @@ import {
   Smartphone,
   Sun,
   UserPlus,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -46,6 +47,31 @@ export function PasajeroView() {
   });
   const esOscuro = tema === "oscuro";
   const cambiarTema = () => {
+  const [gpsApagado, setGpsApagado] = useState(false);
+
+  const verificarGpsPasajero = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsApagado(true);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      () => setGpsApagado(false),
+      () => setGpsApagado(true),
+      { enableHighAccuracy: true, timeout: 6000 },
+    );
+  };
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsApagado(true);
+      return;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      () => setGpsApagado(false),
+      () => setGpsApagado(true),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, []);
     const siguiente = esOscuro ? "claro" : "oscuro";
     setTema(siguiente);
     window.localStorage.setItem("sigo_tema_pasajero_v1", siguiente);
@@ -430,7 +456,27 @@ export function PasajeroView() {
           </span>
         </div>
       </header>
-
+      {gpsApagado ? (
+        <div
+          role="alert"
+          className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-2xl border-2 border-red-400 bg-red-600 px-3 py-2 text-white shadow-lg"
+        >
+          <div className="flex items-center gap-2 text-xs">
+            <WifiOff className="size-5 shrink-0 animate-pulse" />
+            <div>
+              <p className="font-black uppercase">Ubicación GPS desactivada</p>
+              <p className="text-[11px] text-red-100">Activa el GPS para que la unidad te ubique</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={verificarGpsPasajero}
+            className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-black text-red-700 shadow active:scale-95"
+          >
+            Activar
+          </button>
+        </div>
+      ) : null}
       <div className="flex-1 overflow-y-auto px-3.5 py-3">
         <div className="mx-auto max-w-md space-y-2.5">
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-gradient-to-r from-[#101a2e] to-[#0c1424] p-3 shadow-md">
