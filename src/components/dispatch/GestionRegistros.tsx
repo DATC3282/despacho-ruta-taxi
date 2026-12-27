@@ -829,6 +829,7 @@ function TabCharlys() {
             ...f,
             rol: "charly",
             usuario: f.usuario.trim() || f.nombre.toLowerCase().replace(/\s+/g, ".").slice(0, 20),
+            clave: f.clave.trim() || "1234",
           })
         }
       >
@@ -876,23 +877,33 @@ function TabCharlys() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo
                 id="ch-usuario"
-                etiqueta="Usuario (opcional)"
+                etiqueta="Usuario de acceso *"
                 valor={f.usuario}
-                requerido={false}
+                requerido={true}
                 max={40}
+                placeholder="Ej. charly.puerta10"
                 onChange={(usuario) => setF({ ...f, usuario })}
               />
-              <div className="space-y-1.5">
-                <Label htmlFor="ch-estado">Estado</Label>
-                <Selector
-                  id="ch-estado"
-                  value={f.ingresado ? "en-turno" : "fuera"}
-                  onChange={(ev) => setF({ ...f, ingresado: ev.target.value === "en-turno" })}
-                >
-                  <option value="en-turno">En turno (marcado en mapa)</option>
-                  <option value="fuera">Fuera de turno</option>
-                </Selector>
-              </div>
+              <Campo
+                id="ch-clave"
+                etiqueta="Contraseña de acceso *"
+                valor={f.clave}
+                requerido={true}
+                max={30}
+                placeholder="Ej. 1234"
+                onChange={(clave) => setF({ ...f, clave })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ch-estado">Estado</Label>
+              <Selector
+                id="ch-estado"
+                value={f.ingresado ? "en-turno" : "fuera"}
+                onChange={(ev) => setF({ ...f, ingresado: ev.target.value === "en-turno" })}
+              >
+                <option value="en-turno">En turno (marcado en mapa)</option>
+                <option value="fuera">Fuera de turno</option>
+              </Selector>
             </div>
           </div>
         ) : null}
