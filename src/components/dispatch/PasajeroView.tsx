@@ -571,6 +571,7 @@ export function PasajeroView() {
                     <p className="mt-0.5 font-mono text-3xl font-black tracking-[0.2em] text-white">{pinEspaciado}</p>
                   </div>
                 ) : null}
+                </div>
        <MapaSeguimientoPasajero
                 unidadAlias={unidad.alias || `Disco ${unidad.disco}`}
                 unidadPos={[unidad.lat, unidad.lng]}
@@ -606,6 +607,7 @@ export function PasajeroView() {
                   </Button>
                 </div>
               ) : null}
+           </div>
             </>
           ) : solActiva ? (
             <div className="space-y-3 rounded-2xl border border-amber-400/40 bg-[#0d1626] p-4 text-xs">

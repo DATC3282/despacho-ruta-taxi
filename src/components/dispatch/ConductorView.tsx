@@ -227,7 +227,7 @@ export function ConductorView() {
 
                       <Button asChild variant="secondary" size="sm" className="w-full font-bold">
                         <a
-                          href={`https://google.com{encodeURIComponent(
+                          href={`https://google.com{encodeURIComponent(`${solicitudActiva?.destino || pasajero.direccion || "Guayaquil"}, Ecuador`)}`}
                             `${solicitudActiva?.destino || pasajero.direccion || "Guayaquil"}, Ecuador`,
                           )}`}
                           target="_blank"
