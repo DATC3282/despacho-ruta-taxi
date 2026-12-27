@@ -1177,3 +1177,4 @@ export function GestionRegistros({
       </Dialog>
     </div>
   );
+  }

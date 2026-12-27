@@ -208,6 +208,7 @@ export async function cargarDesdeNube(): Promise<Partial<Estado> | null> {
       parcial.rutasMapa = Array.isArray(config.rutas_mapa) ? config.rutas_mapa : [];
       parcial.estiloMapa = config.estilo_mapa;
       parcial.tema = config.tema;
+      (parcial as Record<string, unknown>).telefonoCentral = config.telefono_central ?? "";
     }
     return parcial;
   } catch {
@@ -317,6 +318,7 @@ export async function guardarEnNube(estado: Estado): Promise<void> {
         rutas_mapa: estado.rutasMapa,
         estilo_mapa: estado.estiloMapa,
         tema: estado.tema,
+        telefono_central: ((estado as unknown as Record<string, unknown>).telefonoCentral as string) ?? "",
       }),
     ]);
   } catch {
