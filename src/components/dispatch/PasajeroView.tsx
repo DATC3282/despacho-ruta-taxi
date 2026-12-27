@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDespacho } from "@/lib/dispatch/store";
 import { CENTRO_GUAYAQUIL, type Modalidad } from "@/lib/dispatch/types";
+import { MapaSeguimientoPasajero } from "./MapaSeguimientoPasajero";
 
 const STORAGE_PASAJERO = "alianza46_pasajero_id";
 const STORAGE_TEL_CENTRAL = "sigo_telefono_central_v1";
@@ -570,36 +571,12 @@ export function PasajeroView() {
                     <p className="mt-0.5 font-mono text-3xl font-black tracking-[0.2em] text-white">{pinEspaciado}</p>
                   </div>
                 ) : null}
-              </div>
-              <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0d1626] shadow-md">
-                <div className="relative h-28 w-full overflow-hidden bg-slate-200">
-                  <svg viewBox="0 0 400 120" className="h-full w-full object-cover" aria-label="Ruta hacia tu ubicación">
-                    <rect width="400" height="120" fill="#e6ecf2" />
-                    <path d="M0 30 L400 15 M0 75 L400 55 M60 0 L95 120 M190 0 L225 120 M310 0 L340 120" stroke="#ffffff" strokeWidth="7" />
-                    <path d="M0 52 L400 35" stroke="#cbd5e1" strokeWidth="10" />
-                    <rect x="25" y="38" width="55" height="24" rx="4" fill="#d1fae5" opacity="0.7" />
-                    <rect x="240" y="65" width="75" height="35" rx="4" fill="#dbeafe" opacity="0.6" />
-                    <path d="M 155 72 Q 215 95 282 55" fill="none" stroke="#3b82f6" strokeWidth="4" strokeDasharray="2 7" strokeLinecap="round" />
-                    <text x="38" y="56" fill="#334155" fontSize="10" fontWeight="600" transform="rotate(-14 38 56)">Guayaquil · En ruta</text>
-                    <g transform="translate(132, 54)">
-                      <rect x="0" y="4" width="32" height="16" rx="5" fill="#f59e0b" stroke="#78350f" strokeWidth="1.5" />
-                      <rect x="7" y="6" width="16" height="12" rx="2" fill="#fef3c7" />
-                      <rect x="13" y="8" width="5" height="8" rx="1" fill="#1e293b" />
-                    </g>
-                    <g transform="translate(272, 16)">
-                      <path d="M12 0 C5.4 0 0 5.4 0 12 C0 21 12 34 12 34 C12 34 24 21 24 12 C24 5.4 18.6 0 12 0 Z" fill="#1e293b" />
-                      <circle cx="12" cy="11" r="4" fill="#ffffff" />
-                    </g>
-                  </svg>
-                  <div className="absolute right-3 bottom-2 rounded-lg border border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow">
-                    Ubicación actual ({posPasajero[0].toFixed(3)}, {posPasajero[1].toFixed(3)})
-                  </div>
-                </div>
-                <div className="bg-[#0d1626] px-3.5 py-2 text-xs text-slate-200">
-                  En ruta hacia tu ubicación - Tiempo estimado:{" "}
-                  <strong className="font-bold text-amber-400">{solActiva?.etaMinutos ?? 4} min</strong>
-                </div>
-              </div>
+       <MapaSeguimientoPasajero
+                unidadAlias={unidad.alias || `Disco ${unidad.disco}`}
+                unidadPos={[unidad.lat, unidad.lng]}
+                pasajeroPos={posPasajero}
+                etaMinutos={solActiva?.etaMinutos ?? 4}
+              />
 
               <a href={telefonoHref} className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-[#0d1626] px-3.5 py-2.5 shadow-md transition-colors hover:border-red-500/50">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow">
