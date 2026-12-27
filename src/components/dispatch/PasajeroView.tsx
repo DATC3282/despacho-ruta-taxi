@@ -607,8 +607,7 @@ export function PasajeroView() {
                   </Button>
                 </div>
               ) : null}
-           </div>
-            </>
+                      </>
           ) : solActiva ? (
             <div className="space-y-3 rounded-2xl border border-amber-400/40 bg-[#0d1626] p-4 text-xs">
               <div className="flex items-center gap-3">

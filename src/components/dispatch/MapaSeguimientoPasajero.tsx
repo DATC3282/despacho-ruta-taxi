@@ -54,15 +54,15 @@ export function MapaSeguimientoPasajero({
 
     const iconoTaxi = L.divIcon({
       className: "",
-      iconSize:,
-      iconAnchor:,
+      iconSize: L.point(96, 30),
+      iconAnchor: L.point(48, 15),
       html: `<div style="background:#f59e0b;color:#0b1322;border:2px solid #0b1322;border-radius:999px;padding:2px 8px;font-weight:900;font-size:11px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap;">🚕 ${unidadAlias}</div>`,
     });
 
     const iconoPasajero = L.divIcon({
       className: "",
-      iconSize:,
-      iconAnchor:,
+      iconSize: L.point(22, 22),
+      iconAnchor: L.point(11, 11),
       html: `<div style="width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(37,99,235,.35);"></div>`,
     });
 
@@ -75,7 +75,7 @@ export function MapaSeguimientoPasajero({
     }).addTo(grupo);
 
     const limites = L.latLngBounds([unidadPos, pasajeroPos]);
-    mapa.fitBounds(limites, { padding:, maxZoom: 16 });
+    mapa.fitBounds(limites, { padding: L.point(40, 40), maxZoom: 16 }); 
   }, [unidadAlias, unidadPos, pasajeroPos, ampliado]);
 
   return (
