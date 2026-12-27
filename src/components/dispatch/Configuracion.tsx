@@ -14,6 +14,11 @@ import { TituloPanel } from "./comunes";
 export function Configuracion() {
   const { estado, acciones, tickets } = useDespacho();
   const [nombreApp, setNombreApp] = useState(estado.nombreApp);
+   const [telCentral, setTelCentral] = useState(
+    ((estado as unknown as Record<string, unknown>).telefonoCentral as string) ||
+      localStorage.getItem("sigo_telefono_central_v1") ||
+      "",
+  );
   const [cantidad, setCantidad] = useState(20);
   const [lote, setLote] = useState("Lote Alianza 46");
   const [nombreRuta, setNombreRuta] = useState("");
@@ -134,7 +139,7 @@ export function Configuracion() {
         </div>
         <div class="pie">
           <span>CENTRAL Y OBJETOS PERDIDOS:</span>
-          <span class="caja-tel"></span>
+          <span class="caja-tel">${telCentral.trim()}</span>
         </div>
       </div>`;
     const seisTarjetas = Array.from({ length: 6 }, () => tarjetaHtml).join("");
@@ -165,7 +170,7 @@ export function Configuracion() {
         .item p{font-size:6.4pt;line-height:1.25;color:#1e293b;margin-top:0.6mm}
        .pie{background:#f59e0b;border-top:2px solid #0b1f3a;padding:1.5mm 2.5mm;display:flex;align-items:center;gap:2mm;color:#0b1f3a;height:13.5mm}
        .pie span:first-child{font-size:6.2pt;font-weight:900;letter-spacing:-0.2px;white-space:nowrap;flex-shrink:0;display:inline-block;transform:scaleY(2.05);transform-origin:left center}
-.caja-tel{flex:1;height:10.5mm;background:#fff;border:1.5px solid #0b1f3a;border-radius:1.8mm}
+.caja-tel{flex:1;height:10.5mm;background:#fff;border:1.5px solid #0b1f3a;border-radius:1.8mm;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:11.5pt;font-weight:900;color:#0b1f3a;letter-spacing:0.5px}
         .nota-pie{text-align:center;font-size:8pt;color:#475569;margin-top:4mm}
       </style></head><body>
         <div class="encabezado-hoja">
@@ -256,7 +261,7 @@ export function Configuracion() {
               </div>
             ))}
           </div>
-        ) : null}
+               ) : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -268,6 +273,25 @@ export function Configuracion() {
               Guardar
             </Button>
           </div>
+
+          <Label className="text-xs">Teléfono Central / Auxilio SOS (App Pasajero y Publicidad)</Label>
+          <div className="flex gap-2">
+            <Input
+              placeholder="Ej. 099 123 4567"
+              value={telCentral}
+              onChange={(e) => setTelCentral(e.target.value)}
+            />
+            <Button
+              type="button"
+              onClick={() => {
+                acciones.telefonoCentral(telCentral);
+                toast.success("Teléfono de Central guardado");
+              }}
+            >
+              Guardar
+            </Button>
+          </div>
+
           <Label className="flex items-center gap-1 text-xs">
             <ImagePlus className="size-3.5" /> Logotipo Oficial
           </Label>
