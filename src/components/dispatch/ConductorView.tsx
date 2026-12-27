@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   KeyRound,
   Lock,
+  LogOut,
   MapPin,
   MapPinned,
   Megaphone,
@@ -13,7 +14,7 @@ import {
   TriangleAlert,
   WifiOff,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -22,15 +23,22 @@ import { cn } from "@/lib/utils";
 import { useDespacho } from "@/lib/dispatch/store";
 
 import { BotonZelloGrande } from "./BotonZelloGrande";
-import { Foto, Selector } from "./comunes";
+import { Foto } from "./comunes";
+import { LoginAcceso } from "./LoginAcceso";
 import { MapaSeguimientoPasajero } from "./MapaSeguimientoPasajero";
 
 const STORAGE_TEMA_COND = "sigo_tema_conductor_v1";
+const STORAGE_SESION_COND = "sigo_sesion_conductor_id_v1";
 
 export function ConductorView() {
   const { estado, acciones } = useDespacho();
-  const [id, setId] = useState<string | null>(null);
+  const [conductorId, setConductorId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return window.localStorage.getItem(STORAGE_SESION_COND);
+  });
   const [pinIngresado, setPinIngresado] = useState("");
+  const [gpsApagadoCelular, setGpsApagadoCelular] = useState(false);
+  const [posReal, setPosReal] = useState<[number, number] | null>(null);
   const [tema, setTema] = useState<"oscuro" | "claro">(() => {
     if (typeof window === "undefined") return "oscuro";
     return window.localStorage.getItem(STORAGE_TEMA_COND) === "claro" ? "claro" : "oscuro";
@@ -43,14 +51,91 @@ export function ConductorView() {
     window.localStorage.setItem(STORAGE_TEMA_COND, siguiente);
   };
 
-  const conductor = estado.conductores.find((c) => c.id === id) ?? estado.conductores[0];
+  const iniciarSesion = (id: string) => {
+    setConductorId(id);
+    window.localStorage.setItem(STORAGE_SESION_COND, id);
+  };
+
+  const cerrarSesion = () => {
+    setConductorId(null);
+    window.localStorage.removeItem(STORAGE_SESION_COND);
+    toast.info("Sesión cerrada");
+  };
+
+  const conductor = estado.conductores.find((c) => c.id === conductorId) ?? null;
   const unidad = estado.unidades.find((u) => u.conductorId === conductor?.id);
   const pasajero = estado.clientes.find((c) => c.id === unidad?.pasajeroId);
   const solicitudActiva = estado.solicitudes.find(
     (s) => s.unidadId === unidad?.id && s.estado !== "finalizada",
   );
 
-  const reportarRetiro = () => {
+  const verificarGpsCelular = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsApagadoCelular(true);
+      if (unidad && unidad.gps) acciones.cambiarGps(unidad.id, false);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setGpsApagadoCelular(false);
+        setPosReal([p.coords.latitude, p.coords.longitude]);
+        if (unidad && !unidad.gps) acciones.cambiarGps(unidad.id, true);
+      },
+      () => {
+        setGpsApagadoCelular(true);
+        if (unidad && unidad.gps) acciones.cambiarGps(unidad.id, false);
+      },
+      { enableHighAccuracy: true, timeout: 6000 },
+    );
+  };
+
+  useEffect(() => {
+    if (!conductor || !unidad) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsApagadoCelular(true);
+      return;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      (p) => {
+        setGpsApagadoCelular(false);
+        setPosReal([p.coords.latitude, p.coords.longitude]);
+        if (!unidad.gps) acciones.cambiarGps(unidad.id, true);
+      },
+      () => {
+        setGpsApagadoCelular(true);
+        if (unidad.gps) acciones.cambiarGps(unidad.id, false);
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [conductor?.id, unidad?.id]);
+
+  if (!conductor) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+        <LoginAcceso
+          titulo="SIGO Conductor"
+          detalle="Ingresa tu número de cédula y contraseña asignada por Administración."
+          ejemplo="0912345678 / 1234"
+          onEntrar={(usuario, clave) => {
+            const u = usuario.trim();
+            const c = clave.trim();
+            const encontrado = estado.conductores.find(
+              (item) =>
+                (item.cedula.trim() === u || item.usuario.trim().toLowerCase() === u.toLowerCase()) &&
+                (item.clave.trim() === c || (!item.clave.trim() && c === "1234")),
+            );
+            if (!encontrado) return "Cédula o contraseña incorrectos";
+            if (encontrado.bloqueado) return "Acceso suspendido. Contacte a Administración.";
+            iniciarSesion(encontrado.id);
+            toast.success(`Bienvenido, ${encontrado.nombre}`);
+            return null;
+          }}
+        />
+      </div>
+    );
+  }
+    const reportarRetiro = () => {
     if (!unidad) return;
     const motivo = window.prompt(
       "Explique brevemente el motivo (daño u otro problema) para avisar a Central:",
@@ -60,32 +145,24 @@ export function ConductorView() {
     acciones.desconectarUnidad(unidad.id, motivo.trim() || "Reportado por el conductor");
   };
 
-  const destinoMapa: [number, number] = unidad
-    ? [unidad.lat + 0.006, unidad.lng + 0.005]
-    : [-2.1894, -79.8891];
-      return (
+  const posicionActualUnidad: [number, number] = posReal
+    ? posReal
+    : unidad
+      ? [unidad.lat, unidad.lng]
+      : [-2.1894, -79.8891];
+
+  const destinoMapa: [number, number] = [
+    posicionActualUnidad[0] + 0.006,
+    posicionActualUnidad[1] + 0.005,
+  ];
+
+  return (
     <div
       className={cn(
         "flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto p-2.5 transition-colors",
         esOscuro ? "bg-[#050912] text-slate-100" : "bg-slate-200 text-slate-900",
       )}
     >
-      <label className="flex w-full max-w-md items-center gap-2 text-xs uppercase tracking-widest opacity-80">
-        <span className="shrink-0 font-semibold">Conductor:</span>
-        <Selector
-          aria-label="Conductor de prueba"
-          value={conductor?.id ?? ""}
-          onChange={(ev) => setId(ev.target.value)}
-        >
-          {estado.conductores.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre}
-              {c.bloqueado ? " (bloqueado)" : ""}
-            </option>
-          ))}
-        </Selector>
-      </label>
-
       <div
         className={cn(
           "flex w-full max-w-md flex-1 flex-col overflow-hidden rounded-[2rem] border-4 shadow-2xl transition-colors",
@@ -94,9 +171,7 @@ export function ConductorView() {
             : "border-slate-300 bg-slate-100 text-slate-900",
         )}
       >
-        {!conductor ? (
-          <p className="m-auto p-6 text-center opacity-70">No hay conductores registrados.</p>
-        ) : conductor.bloqueado ? (
+        {conductor.bloqueado ? (
           <div
             role="alert"
             className="flex min-h-[32rem] flex-1 flex-col items-center justify-center gap-4 bg-destructive/15 p-8 text-center"
@@ -107,11 +182,14 @@ export function ConductorView() {
             </h1>
             <p className="text-lg font-medium">Contacte a Administración</p>
             <p className="text-sm opacity-75">{conductor.nombre}</p>
+            <Button variant="outline" onClick={cerrarSesion}>
+              Cerrar sesión
+            </Button>
           </div>
         ) : (
           <div className="flex flex-1 flex-col justify-between space-y-3 p-3.5">
             <div className="space-y-3">
-              {/* Cabecera Superior con Botón Día / Noche */}
+              {/* Cabecera Superior con Botón Día / Noche y Cerrar Sesión */}
               <header
                 className={cn(
                   "flex items-center justify-between rounded-2xl border px-3 py-2.5 shadow-sm",
@@ -134,7 +212,7 @@ export function ConductorView() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={cambiarTema}
@@ -149,8 +227,44 @@ export function ConductorView() {
                     {esOscuro ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
                     <span>{esOscuro ? "Día" : "Noche"}</span>
                   </button>
+
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="destructive"
+                    title="Cerrar sesión"
+                    className="size-8 rounded-full"
+                    onClick={cerrarSesion}
+                  >
+                    <LogOut className="size-3.5" />
+                  </Button>
                 </div>
               </header>
+
+              {/* Alerta Roja si el GPS del celular está apagado */}
+              {gpsApagadoCelular ? (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-2 rounded-2xl border-2 border-red-400 bg-red-600 px-3 py-2.5 text-white shadow-lg"
+                >
+                  <div className="flex items-center gap-2 text-xs">
+                    <WifiOff className="size-5 shrink-0 animate-pulse" />
+                    <div>
+                      <p className="font-black uppercase">GPS del celular apagado</p>
+                      <p className="text-[11px] text-red-100">
+                        Activa la ubicación para reportar a Central
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={verificarGpsCelular}
+                    className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-black text-red-700 shadow active:scale-95"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              ) : null}
 
               {/* Tarjeta Perfil Conductor y Unidad */}
               <div
@@ -226,7 +340,7 @@ export function ConductorView() {
                       </div>
 
                       <Button asChild variant="secondary" size="sm" className="w-full font-bold">
-                       <a
+                        <a
                           href={
                             "https://google.com" +
                             encodeURIComponent(
@@ -303,8 +417,8 @@ export function ConductorView() {
 
                   {/* Mapa GPS Grande Ampliable */}
                   <MapaSeguimientoPasajero
-                    unidadAlias={`Disco ${unidad.alias || unidad.disco}`}
-                    unidadPos={[unidad.lat, unidad.lng]}
+                    unidadAlias={`Alias ${unidad.alias || unidad.disco}`}
+                    unidadPos={posicionActualUnidad}
                     pasajeroPos={destinoMapa}
                     etaMinutos={solicitudActiva?.etaMinutos ?? 3}
                   />
@@ -352,20 +466,24 @@ export function ConductorView() {
                       <span
                         className={cn(
                           "flex items-center gap-1.5 font-bold",
-                          unidad.gps ? "text-emerald-500" : "text-amber-500",
+                          unidad.gps && !gpsApagadoCelular ? "text-emerald-500" : "text-amber-500",
                         )}
                       >
-                        {unidad.gps ? <Satellite className="size-4" /> : <WifiOff className="size-4" />}
-                        {unidad.gps ? "GPS Activo" : "Sin GPS"}
+                        {unidad.gps && !gpsApagadoCelular ? (
+                          <Satellite className="size-4" />
+                        ) : (
+                          <WifiOff className="size-4" />
+                        )}
+                        {unidad.gps && !gpsApagadoCelular ? "GPS Activo en Vivo" : "Sin señal GPS"}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <Button
                           size="sm"
                           variant="secondary"
                           className="h-7 px-2.5 text-[11px] font-bold"
-                          onClick={() => acciones.cambiarGps(unidad.id, !unidad.gps)}
+                          onClick={verificarGpsCelular}
                         >
-                          {unidad.gps ? "Apagar GPS" : "Encender GPS"}
+                          Verificar GPS
                         </Button>
                         {unidad.desconectada ? (
                           <Button
@@ -411,7 +529,7 @@ export function ConductorView() {
                   <span className="text-xs font-black uppercase leading-tight tracking-wide">
                     PÁNICO / SOS
                   </span>
-                  <span className="mt-0.5 text-[10px] font-medium text-red-100 leading-tight">
+                  <span className="mt-0.5 text-[10px] font-medium leading-tight text-red-100">
                     Alertar Central
                   </span>
                 </button>

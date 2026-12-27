@@ -430,11 +430,21 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
         </Table>
       </div>
 
-      <ModalFormulario
+           <ModalFormulario
         titulo="Conductor"
         abierto={edit !== null}
         onCerrar={() => setEdit(null)}
-        onGuardar={() => edit && acciones.guardarConductor(edit.datos, edit.unidadId || null)}
+        onGuardar={() =>
+          edit &&
+          acciones.guardarConductor(
+            {
+              ...edit.datos,
+              usuario: edit.datos.cedula.trim(),
+              clave: edit.datos.clave.trim() || "1234",
+            },
+            edit.unidadId || null,
+          )
+        }
       >
         {edit ? (
           <div className="space-y-3">
@@ -475,11 +485,21 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo
                 id="cond-cedula"
-                etiqueta="Cédula"
+                etiqueta="Cédula (Usuario de acceso) *"
                 valor={edit.datos.cedula}
                 max={13}
                 onChange={(cedula) => setEdit({ ...edit, datos: { ...edit.datos, cedula } })}
               />
+              <Campo
+                id="cond-clave"
+                etiqueta="Contraseña de acceso *"
+                valor={edit.datos.clave}
+                max={30}
+                placeholder="Ej. 1234"
+                onChange={(clave) => setEdit({ ...edit, datos: { ...edit.datos, clave } })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
               <Campo
                 id="cond-tel"
                 etiqueta="Teléfono"
@@ -488,17 +508,6 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
                 max={15}
                 onChange={(telefono) => setEdit({ ...edit, datos: { ...edit.datos, telefono } })}
               />
-            </div>
-            <Campo
-              id="cond-direccion"
-              etiqueta="Dirección domiciliaria"
-              valor={edit.datos.direccion ?? ""}
-              max={200}
-              requerido={false}
-              placeholder="Sector, manzana, villa o calle"
-              onChange={(direccion) => setEdit({ ...edit, datos: { ...edit.datos, direccion } })}
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
               <Campo
                 id="cond-lic"
                 etiqueta="Tipo de Licencia"
@@ -506,6 +515,17 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
                 max={30}
                 placeholder="Tipo C / D / E"
                 onChange={(licencia) => setEdit({ ...edit, datos: { ...edit.datos, licencia } })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="cond-direccion"
+                etiqueta="Dirección domiciliaria"
+                valor={edit.datos.direccion ?? ""}
+                max={200}
+                requerido={false}
+                placeholder="Sector, manzana, villa o calle"
+                onChange={(direccion) => setEdit({ ...edit, datos: { ...edit.datos, direccion } })}
               />
               <Campo
                 id="cond-lic-cad"
