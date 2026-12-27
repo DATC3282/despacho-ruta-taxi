@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   MapPin,
+  Moon,
   Navigation,
   PhoneCall,
   RefreshCw,
@@ -16,6 +17,7 @@ import {
   Share2,
   ShieldCheck,
   Smartphone,
+  Sun,
   UserPlus,
   X,
 } from "lucide-react";
@@ -38,7 +40,16 @@ export function PasajeroView() {
   const [tab, setTab] = useState<"nuevo" | "recuperar" | "ingresar">("nuevo");
   const [navInferior, setNavInferior] = useState<"inicio" | "viajes" | "soporte" | "ajustes">("inicio");
   const [verDetalles, setVerDetalles] = useState(false);
-
+  const [tema, setTema] = useState<"oscuro" | "claro">(() => {
+    if (typeof window === "undefined") return "oscuro";
+    return window.localStorage.getItem("sigo_tema_pasajero_v1") === "claro" ? "claro" : "oscuro";
+  });
+  const esOscuro = tema === "oscuro";
+  const cambiarTema = () => {
+    const siguiente = esOscuro ? "claro" : "oscuro";
+    setTema(siguiente);
+    window.localStorage.setItem("sigo_tema_pasajero_v1", siguiente);
+  };
   const [nombre, setNombre] = useState("");
   const [cedula, setCedula] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -372,27 +383,52 @@ export function PasajeroView() {
     window.open(`https://wa.me{texto}`, "_blank", "noopener,noreferrer");
   };
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#070d19] text-slate-100">
-      <header className="flex items-center justify-between border-b border-amber-400/35 bg-[#0b1322] px-4 py-2.5 shadow-md">
+   return (
+    <div
+      className={`flex min-h-0 flex-1 flex-col transition-colors ${
+        esOscuro ? "bg-[#070d19] text-slate-100" : "bg-slate-100 text-slate-900"
+      }`}
+    >
+      <header
+        className={`flex items-center justify-between border-b px-4 py-2.5 shadow-md ${
+          esOscuro
+            ? "border-amber-400/35 bg-[#0b1322]"
+            : "border-slate-300 bg-white"
+        }`}
+      >
         <div className="flex items-center gap-3">
           <img
             src={estado.logoSistema || "/logo-sigo.png"}
             alt="SIGO Alianza 46"
             className="size-10 rounded-lg border border-slate-700/70 bg-white object-contain p-0.5"
           />
-          <h1 className="font-display text-xl font-black tracking-wider text-amber-400">
+          <h1 className="font-display text-xl font-black tracking-wider text-amber-500">
             SIGO ALIANZA 46
           </h1>
         </div>
-        <span
-          aria-label="Ecuador"
-          className="inline-flex h-4 w-6 flex-col overflow-hidden rounded-xs border border-slate-700 shadow-xs"
-        >
-          <span className="h-1/2 bg-amber-400" />
-          <span className="h-1/4 bg-blue-700" />
-          <span className="h-1/4 bg-red-600" />
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={cambiarTema}
+            title={esOscuro ? "Cambiar a Modo Claro (Día)" : "Cambiar a Modo Oscuro (Noche)"}
+            className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${
+              esOscuro
+                ? "border-slate-700 bg-slate-800 text-amber-300 hover:bg-slate-700"
+                : "border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
+            }`}
+          >
+            {esOscuro ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+            <span>{esOscuro ? "Día" : "Noche"}</span>
+          </button>
+          <span
+            aria-label="Ecuador"
+            className="inline-flex h-4 w-6 flex-col overflow-hidden rounded-xs border border-slate-700 shadow-xs"
+          >
+            <span className="h-1/2 bg-amber-400" />
+            <span className="h-1/4 bg-blue-700" />
+            <span className="h-1/4 bg-red-600" />
+          </span>
+        </div>
       </header>
 
       <div className="flex-1 overflow-y-auto px-3.5 py-3">
