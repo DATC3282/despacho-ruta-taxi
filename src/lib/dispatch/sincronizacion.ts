@@ -325,3 +325,14 @@ export async function guardarEnNube(estado: Estado): Promise<void> {
     // Mantiene operación local si hay caída momentánea de red
   }
 }
+export async function eliminarDeNube(
+  tabla: "conductores" | "unidades" | "clientes" | "solicitudes" | "usuarios",
+  id: string,
+): Promise<void> {
+  if (!supabase || !id) return;
+  try {
+    await supabase.from(tabla).delete().eq("id", id);
+  } catch {
+    // Ignora si no hay red
+  }
+}

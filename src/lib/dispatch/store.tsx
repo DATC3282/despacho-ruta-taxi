@@ -14,6 +14,7 @@ import { ESTADO_INICIAL } from "./seed";
 import {
   cargarDesdeNube,
   cargarTicketsNube,
+  eliminarDeNube,
   guardarEnNube,
   guardarTicketsNube,
 } from "./sincronizacion";
@@ -124,20 +125,24 @@ function crearAcciones(
       });
       return res;
     },
-    eliminarConductor: (id: string) =>
+    eliminarConductor: (id: string) => {
+      void eliminarDeNube("conductores", id);
       set((e) => ({
         ...e,
         conductores: e.conductores.filter((c) => c.id !== id),
         unidades: e.unidades.map((u) => (u.conductorId === id ? { ...u, conductorId: null } : u)),
-      })),
+      }));
+    },
     bloquearConductor: (id: string, bloqueado: boolean) =>
       set((e) => ({
         ...e,
         conductores: e.conductores.map((c) => (c.id === id ? { ...c, bloqueado } : c)),
       })),
     guardarUnidad: (u: Unidad) => set((e) => ({ ...e, unidades: guardar(e.unidades, u) })),
-    eliminarUnidad: (id: string) =>
-      set((e) => ({ ...e, unidades: e.unidades.filter((u) => u.id !== id) })),
+    eliminarUnidad: (id: string) => {
+      void eliminarDeNube("unidades", id);
+      set((e) => ({ ...e, unidades: e.unidades.filter((u) => u.id !== id) }));
+    },
     guardarCliente: (c: Cliente) => set((e) => ({ ...e, clientes: guardar(e.clientes, c) })),
     registrarPasajeroApp: (
       datos: {
@@ -303,7 +308,8 @@ function crearAcciones(
           s.id === solicitudId ? { ...s, confirmadoVozZello: true } : s,
         ),
       })),
-    eliminarCliente: (id: string) =>
+    eliminarCliente: (id: string) => {
+      void eliminarDeNube("clientes", id);
       set((e) => ({
         ...e,
         clientes: e.clientes.filter((c) => c.id !== id),
@@ -311,7 +317,8 @@ function crearAcciones(
         unidades: e.unidades.map((u) =>
           u.pasajeroId === id ? { ...u, pasajeroId: null, carrera: null, pinAbordaje: null } : u,
         ),
-      })),
+      }));
+    },
     crearSolicitud: (datos: {
       pasajeroId: string;
       origen: string;
@@ -368,8 +375,10 @@ function crearAcciones(
       });
       return res;
     },
-    eliminarUsuario: (id: string) =>
-      set((e) => ({ ...e, usuarios: e.usuarios.filter((u) => u.id !== id) })),
+   eliminarUsuario: (id: string) => {
+      void eliminarDeNube("usuarios", id);
+      set((e) => ({ ...e, usuarios: e.usuarios.filter((u) => u.id !== id) }));
+    },
     comunicacionCharly: (id: string, comunicacion: boolean) =>
       set((e) => ({
         ...e,
