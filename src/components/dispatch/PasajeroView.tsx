@@ -48,6 +48,18 @@ export function PasajeroView() {
   const esOscuro = tema === "oscuro";
   const cambiarTema = () => {
   const [gpsApagado, setGpsApagado] = useState(false);
+   const [comunicado, setComunicado] = useState<{ id: string; titulo: string; texto: string } | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem("sigo_comunicado_pasajeros_v1");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const leidoId = window.localStorage.getItem("sigo_comunicado_leido_id");
+      return leidoId === parsed.id ? null : parsed;
+    } catch {
+      return null;
+    }
+  });
 
   const verificarGpsPasajero = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -474,6 +486,27 @@ export function PasajeroView() {
             className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-black text-red-700 shadow active:scale-95"
           >
             Activar
+          </button>
+        </div>
+      ) : null}
+      {comunicado ? (
+        <div className="mx-3 mt-2 flex items-start justify-between gap-2 rounded-2xl border border-amber-400/70 bg-amber-500/15 px-3.5 py-2.5 text-xs shadow">
+          <div className="space-y-0.5">
+            <p className="font-black uppercase tracking-wide text-amber-500">
+              📢 {comunicado.titulo}
+            </p>
+            <p className="leading-snug opacity-90">{comunicado.texto}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Cerrar comunicado"
+            onClick={() => {
+              window.localStorage.setItem("sigo_comunicado_leido_id", comunicado.id);
+              setComunicado(null);
+            }}
+            className="shrink-0 rounded-lg p-1 opacity-70 hover:opacity-100"
+          >
+            <X className="size-4" />
           </button>
         </div>
       ) : null}

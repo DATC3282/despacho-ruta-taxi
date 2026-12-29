@@ -1049,6 +1049,34 @@ function TabCharlys() {
 function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void }) {
   const { estado, acciones } = useDespacho();
   const [f, setF] = useState<Cliente | null>(null);
+  const [avisoTitulo, setAvisoTitulo] = useState("");
+  const [avisoTexto, setAvisoTexto] = useState("");
+  const [avisoActivo, setAvisoActivo] = useState<{ id: string; titulo: string; texto: string } | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const guardado = window.localStorage.getItem("sigo_comunicado_pasajeros_v1");
+      return guardado ? JSON.parse(guardado) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const publicarAvisoPasajeros = () => {
+    if (!avisoTitulo.trim() || !avisoTexto.trim()) {
+      toast.error("Escribe un título y el mensaje del comunicado");
+      return;
+    }
+    const nuevoAviso = {
+      id: String(Date.now()),
+      titulo: avisoTitulo.trim(),
+      texto: avisoTexto.trim(),
+    };
+    window.localStorage.setItem("sigo_comunicado_pasajeros_v1", JSON.stringify(nuevoAviso));
+    setAvisoActivo(nuevoAviso);
+    setAvisoTitulo("");
+    setAvisoTexto("");
+    toast.success("Comunicado publicado para todos los pasajeros");
+  };
 
   const nuevo = (): Cliente => ({
     id: nuevoId(),
@@ -1064,11 +1092,61 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
     verificacion: "pendiente",
   });
 
-  return (
+   return (
     <div className="space-y-3">
+      <div className="rounded-xl border border-amber-400/40 bg-card p-3.5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-amber-500">
+            <Megaphone className="size-4" />
+            <h2 className="text-sm font-bold uppercase tracking-wide">
+              Comunicado / Publicidad a Todos los Pasajeros
+            </h2>
+          </div>
+          {avisoActivo ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 text-xs text-destructive"
+              onClick={() => {
+                window.localStorage.removeItem("sigo_comunicado_pasajeros_v1");
+                setAvisoActivo(null);
+                toast.info("Comunicado retirado de la App");
+              }}
+            >
+              Quitar aviso activo
+            </Button>
+          ) : null}
+        </div>
+        <div className="mt-2.5 grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
+          <Input
+            placeholder="Título (Ej. Tarifa promocional)"
+            value={avisoTitulo}
+            onChange={(e) => setAvisoTitulo(e.target.value)}
+          />
+          <Input
+            placeholder="Mensaje para todos los usuarios..."
+            value={avisoTexto}
+            onChange={(e) => setAvisoTexto(e.target.value)}
+          />
+          <Button
+            type="button"
+            className="bg-amber-400 font-bold text-slate-950 hover:bg-amber-300"
+            onClick={publicarAvisoPasajeros}
+          >
+            Publicar a todos
+          </Button>
+        </div>
+        {avisoActivo ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            <strong>Activo ahora en App:</strong> {avisoActivo.titulo} — {avisoActivo.texto}
+          </p>
+        ) : null}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {estado.clientes.length} pasajeros registrados (base para la futura App del Usuario)
+          {estado.clientes.length} pasajeros registrados
         </p>
         <Button onClick={() => setF(nuevo())}>
           <Plus aria-hidden /> Nuevo pasajero
