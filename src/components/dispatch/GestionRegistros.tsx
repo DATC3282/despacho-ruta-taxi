@@ -2,11 +2,14 @@ import {
   Bus,
   CheckCircle2,
   Clock,
+  Copy,
   Eye,
   IdCard,
   MapPin,
+  Megaphone,
   Pencil,
   Plus,
+  Share2,
   Trash2,
   UserCheck,
   XCircle,
@@ -193,6 +196,96 @@ function MiniaturaDoc({
     </button>
   );
 }
+interface CredencialesAcceso {
+  rol: "Conductor" | "Charly";
+  nombre: string;
+  usuario: string;
+  clave: string;
+  telefono?: string;
+}
+
+function ModalAccesoGenerado({
+  datos,
+  onCerrar,
+}: {
+  datos: CredencialesAcceso | null;
+  onCerrar: () => void;
+}) {
+  if (!datos) return null;
+  const urlApp = typeof window !== "undefined" ? window.location.origin : "";
+  const mensaje =
+    `🚕 *SIGO ALIANZA 46 — Acceso ${datos.rol}*\n\n` +
+    `Hola *${datos.nombre}*, ya estás registrado en nuestra plataforma.\n\n` +
+    `🔗 *Enlace de ingreso:* ${urlApp}\n` +
+    `👤 *${datos.rol === "Conductor" ? "Cédula / Usuario" : "Usuario"}:* ${datos.usuario}\n` +
+    `🔑 *Contraseña:* ${datos.clave}\n\n` +
+    `📲 *Tip:* Abre el enlace en Chrome/Safari, entra a la pestaña *${datos.rol}*, inicia sesión y toca *"Agregar a pantalla de inicio"* para usarlo como App.`;
+
+  const telLimpio = (datos.telefono ?? "").replace(/\D/g, "");
+  const telIntl = telLimpio.startsWith("0")
+    ? "593" + telLimpio.slice(1)
+    : telLimpio.startsWith("593")
+      ? telLimpio
+      : "";
+  const baseWa = "https://whatsapp.com" + "/send?";
+  const urlWhatsapp = telIntl
+    ? baseWa + "phone=" + telIntl + "&text=" + encodeURIComponent(mensaje)
+    : baseWa + "text=" + encodeURIComponent(mensaje);
+
+  return (
+    <Dialog open={true} onOpenChange={(abierto) => !abierto && onCerrar()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-emerald-500">
+            <CheckCircle2 className="size-5" /> {datos.rol} guardado con éxito
+          </DialogTitle>
+          <DialogDescription>
+            Copia o envía directamente por WhatsApp el enlace y las credenciales de acceso:
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-2 rounded-xl border border-amber-400/40 bg-muted/40 p-3 text-xs">
+          <p>
+            <strong>Nombre:</strong> {datos.nombre}
+          </p>
+          <p>
+            <strong>Enlace:</strong>{" "}
+            <span className="font-mono text-primary underline">{urlApp}</span>
+          </p>
+          <p>
+            <strong>Usuario / Cédula:</strong>{" "}
+            <span className="font-mono font-bold">{datos.usuario}</span>
+          </p>
+          <p>
+            <strong>Contraseña:</strong>{" "}
+            <span className="font-mono font-bold">{datos.clave}</span>
+          </p>
+        </div>
+
+        <DialogFooter className="flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => {
+              void navigator.clipboard?.writeText(mensaje);
+              toast.success("Mensaje y enlace copiados al portapapeles");
+            }}
+          >
+            <Copy className="mr-1.5 size-4" /> Copiar enlace y clave
+          </Button>
+          <Button
+            type="button"
+            className="w-full bg-emerald-600 font-bold text-white hover:bg-emerald-500 sm:w-auto"
+            onClick={() => window.open(urlWhatsapp, "_blank", "noopener,noreferrer")}
+          >
+            <Share2 className="mr-1.5 size-4" /> Enviar por WhatsApp
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function ModalFormulario({
   titulo,
@@ -301,7 +394,7 @@ function BadgeCaducidadLicencia({ fecha }: { fecha?: string }) {
 function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => void }) {
   const { estado, acciones } = useDespacho();
   const [edit, setEdit] = useState<{ datos: Conductor; unidadId: string } | null>(null);
-
+   const [accesoListo, setAccesoListo] = useState<CredencialesAcceso | null>(null);
   const nuevo = () =>
     setEdit({
       datos: {
@@ -430,21 +523,31 @@ function TabConductores({ onVer }: { onVer: (titulo: string, url: string) => voi
         </Table>
       </div>
 
-           <ModalFormulario
+           <ModalAccesoGenerado datos={accesoListo} onCerrar={() => setAccesoListo(null)} />
+      <ModalFormulario
         titulo="Conductor"
         abierto={edit !== null}
         onCerrar={() => setEdit(null)}
-        onGuardar={() =>
-          edit &&
+        onGuardar={() => {
+          if (!edit) return;
+          const usuarioFinal = edit.datos.cedula.trim();
+          const claveFinal = edit.datos.clave.trim() || "1234";
           acciones.guardarConductor(
             {
               ...edit.datos,
-              usuario: edit.datos.cedula.trim(),
-              clave: edit.datos.clave.trim() || "1234",
+              usuario: usuarioFinal,
+              clave: claveFinal,
             },
             edit.unidadId || null,
-          )
-        }
+          );
+          setAccesoListo({
+            rol: "Conductor",
+            nombre: edit.datos.nombre,
+            usuario: usuarioFinal,
+            clave: claveFinal,
+            telefono: edit.datos.telefono,
+          });
+        }}
       >
         {edit ? (
           <div className="space-y-3">
@@ -759,6 +862,7 @@ function TabCharlys() {
   const { estado, acciones } = useDespacho();
   const charlys = estado.usuarios.filter((u) => u.rol === "charly");
   const [f, setF] = useState<Usuario | null>(null);
+  const [accesoListo, setAccesoListo] = useState<CredencialesAcceso | null>(null);
 
   const nuevo = (): Usuario => ({
     id: nuevoId(),
@@ -839,19 +943,30 @@ function TabCharlys() {
         </Table>
       </div>
 
+    <ModalAccesoGenerado datos={accesoListo} onCerrar={() => setAccesoListo(null)} />
       <ModalFormulario
         titulo="Charly (Punto de Control)"
         abierto={f !== null}
         onCerrar={() => setF(null)}
-        onGuardar={() =>
-          f &&
+        onGuardar={() => {
+          if (!f) return;
+          const usuarioFinal =
+            f.usuario.trim() || f.nombre.toLowerCase().replace(/\s+/g, ".").slice(0, 20);
+          const claveFinal = f.clave.trim() || "1234";
           acciones.guardarUsuario({
             ...f,
             rol: "charly",
-            usuario: f.usuario.trim() || f.nombre.toLowerCase().replace(/\s+/g, ".").slice(0, 20),
-            clave: f.clave.trim() || "1234",
-          })
-        }
+            usuario: usuarioFinal,
+            clave: claveFinal,
+          });
+          setAccesoListo({
+            rol: "Charly",
+            nombre: f.nombre,
+            usuario: usuarioFinal,
+            clave: claveFinal,
+            telefono: f.telefono,
+          });
+        }}
       >
         {f ? (
           <div className="space-y-3">
@@ -924,9 +1039,9 @@ function TabCharlys() {
                 <option value="en-turno">En turno (marcado en mapa)</option>
                 <option value="fuera">Fuera de turno</option>
               </Selector>
-            </div>
           </div>
-        ) : null}
+        </div>
+      ) : null}
       </ModalFormulario>
     </div>
   );
