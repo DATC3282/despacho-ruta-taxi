@@ -532,6 +532,8 @@ export function confirmarAbordo(e: Estado, meta: Meta, unidadId: string): Estado
 export function finalizarCarrera(e: Estado, unidadId: string): Estado {
   const u = e.unidades.find((x) => x.id === unidadId);
   if (!u || u.carrera !== "abordo" || !conductorHabilitado(e, unidadId)) return e;
+  const sol = e.solicitudes.find((s) => s.unidadId === unidadId && s.estado === "abordo");
+  const mod = sol?.modalidad ?? u.modalidad;
   return {
     ...conUnidad(e, unidadId, (x) => ({
       ...x,
@@ -539,24 +541,16 @@ export function finalizarCarrera(e: Estado, unidadId: string): Estado {
       pasajeroId: null,
       pinAbordaje: null,
     })),
+    conductores: e.conductores.map((c) => {
+      if (c.id !== u.conductorId) return c;
+      return mod === "ruta"
+        ? { ...c, viajesRuta: (c.viajesRuta ?? 0) + 1 }
+        : { ...c, viajesTaxi: (c.viajesTaxi ?? 0) + 1 };
+    }),
     solicitudes: e.solicitudes.map((s) =>
       s.unidadId === unidadId && s.estado === "abordo" ? { ...s, estado: "finalizada" } : s,
     ),
   };
-}
-
-export function cambiarGps(e: Estado, meta: Meta, unidadId: string, activo: boolean): Estado {
-  const u = e.unidades.find((x) => x.id === unidadId);
-  if (!u || u.gps === activo) return e;
-  const siguiente = conUnidad(e, unidadId, (x) => ({ ...x, gps: activo }));
-  if (activo) {
-    return {
-      ...siguiente,
-      alertas: siguiente.alertas.map((a) =>
-        a.tipo === "gps" && a.unidadId === unidadId ? { ...a, atendida: true } : a,
-      ),
-    };
-  }
   return conAlerta(siguiente, {
     id: meta.id,
     tipo: "gps",
@@ -915,4 +909,116 @@ export function enviarComunicado(e: Estado, meta: Meta, c: Comunicado): Estado {
     paraNombre: "",
   };
   return { ...e, mensajes: [...e.mensajes, mensaje] };
+}
+/** Central certifica llegada de unidad de Ruta a la estación (+1 vuelta Ruta) y la ingresa a la cola de salida. */
+export function certificarLlegadaRuta(e: Estado, meta: Meta, unidadId: string, sumarVuelta = true): Estado {
+  const u = e.unidades.find((x) => x.id === unidadId);
+  if (!u) return e;
+  const maxOrden = e.unidades.reduce((max, item) => Math.max(max, item.ordenColaRuta ?? 0), 0);
+  const nuevoOrden = u.ordenColaRuta ? u.ordenColaRuta : maxOrden + 1;
+  return {
+    ...conUnidad(e, unidadId, (x) => ({
+      ...x,
+      modalidad: "ruta",
+      llegada: meta.hora,
+      ordenColaRuta: nuevoOrden,
+      llamadoCharlyPos: null,
+      llamadoCharlyHora: null,
+    })),
+    conductores: sumarVuelta && u.conductorId
+      ? e.conductores.map((c) =>
+          c.id === u.conductorId ? { ...c, viajesRuta: (c.viajesRuta ?? 0) + 1 } : c,
+        )
+      : e.conductores,
+  };
+}
+
+/** Charly selecciona 1, 2 o 3 unidades en cola para avanzar al punto de salida. */
+export function llamarUnidadesPuntoSalida(
+  e: Estado,
+  meta: Meta,
+  unidadIds: string[],
+): Estado {
+  if (unidadIds.length === 0) return e;
+  const ordenadas = [...unidadIds];
+  return {
+    ...e,
+    unidades: e.unidades.map((u) => {
+      const idx = ordenadas.indexOf(u.id);
+      if (idx === -1) return u;
+      return {
+        ...u,
+        llamadoCharlyPos: idx + 1,
+        llamadoCharlyHora: meta.hora,
+      };
+    }),
+  };
+}
+
+/** Cuando sale la primera unidad del punto de salida, las siguientes corren de puesto automáticamente. */
+export function registrarSalidaUnidadRuta(e: Estado, unidadId: string): Estado {
+  const saliente = e.unidades.find((u) => u.id === unidadId);
+  if (!saliente) return e;
+  const posSaliente = saliente.llamadoCharlyPos ?? 1;
+  const colaRestante = e.unidades
+    .filter((u) => u.id !== unidadId && (u.ordenColaRuta ?? 0) > 0)
+    .sort((a, b) => (a.ordenColaRuta ?? 999) - (b.ordenColaRuta ?? 999));
+
+  return {
+    ...e,
+    unidades: e.unidades.map((u) => {
+      if (u.id === unidadId) {
+        return {
+          ...u,
+          ordenColaRuta: null,
+          llamadoCharlyPos: null,
+          llamadoCharlyHora: null,
+          llegada: null,
+        };
+      }
+      const idxCola = colaRestante.findIndex((c) => c.id === u.id);
+      const nuevaCola = idxCola >= 0 ? idxCola + 1 : u.ordenColaRuta ?? null;
+      const nuevaPosCarril =
+        u.llamadoCharlyPos && u.llamadoCharlyPos > posSaliente
+          ? u.llamadoCharlyPos - 1
+          : u.llamadoCharlyPos ?? null;
+      return {
+        ...u,
+        ordenColaRuta: nuevaCola,
+        llamadoCharlyPos: nuevaPosCarril,
+      };
+    }),
+  };
+}
+
+/** Pasajero califica el servicio recibido (1 a 5 estrellas) y actualiza el promedio del conductor. */
+export function calificarServicio(
+  e: Estado,
+  solicitudId: string,
+  estrellas: number,
+  comentario = "",
+): Estado {
+  const sol = e.solicitudes.find((s) => s.id === solicitudId);
+  if (!sol || sol.calificacion) return e;
+  const nota = Math.max(1, Math.min(5, Math.round(estrellas)));
+  const unidad = sol.unidadId ? e.unidades.find((u) => u.id === sol.unidadId) : null;
+  return {
+    ...e,
+    solicitudes: e.solicitudes.map((s) =>
+      s.id === solicitudId
+        ? { ...s, calificacion: nota, comentarioCalificacion: comentario.trim().slice(0, 200) }
+        : s,
+    ),
+    conductores: unidad?.conductorId
+      ? e.conductores.map((c) =>
+          c.id === unidad.conductorId
+            ? {
+                ...c,
+                calificacionSuma: (c.calificacionSuma ?? 0) + nota,
+                calificacionTotal: (c.calificacionTotal ?? 0) + 1,
+              }
+            : c,
+        )
+      : e.conductores,
+  };
 }

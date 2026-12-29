@@ -63,6 +63,9 @@ export interface Unidad {
   carrera: "asignada" | "abordo" | null;
   /** Código PIN único de 4 dígitos para confirmar el abordaje seguro */
   pinAbordaje: string | null;
+   ordenColaRuta?: number | null;
+  llamadoCharlyPos?: number | null;
+  llamadoCharlyHora?: string | null;
 }
 
 export interface Cliente {
@@ -100,6 +103,8 @@ export interface Solicitud {
   /** Minutos estimados de llegada de la unidad al pasajero */
   etaMinutos: number;
   hora: string;
+    calificacion?: number | null;
+  comentarioCalificacion?: string;
 }
 
 export interface Usuario {

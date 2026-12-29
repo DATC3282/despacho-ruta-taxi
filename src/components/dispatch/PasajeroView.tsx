@@ -17,6 +17,7 @@ import {
   Share2,
   ShieldCheck,
   Smartphone,
+  Star,
   Sun,
   UserPlus,
   WifiOff,
@@ -48,7 +49,9 @@ export function PasajeroView() {
   const esOscuro = tema === "oscuro";
   const cambiarTema = () => {
   const [gpsApagado, setGpsApagado] = useState(false);
-   const [comunicado, setComunicado] = useState<{ id: string; titulo: string; texto: string } | null>(() => {
+  const [comunicado, setComunicado] = useState<{ id: string; titulo: string; texto: string } | null>(() => {
+  const [estrellasSel, setEstrellasSel] = useState<number>(5);
+  const [comentarioCalif, setComentarioCalif] = useState("");
     if (typeof window === "undefined") return null;
     try {
       const raw = window.localStorage.getItem("sigo_comunicado_pasajeros_v1");
@@ -402,8 +405,17 @@ export function PasajeroView() {
     );
   }
    const solActiva = estado.solicitudes.find(
+  
     (s) => s.pasajeroId === pasajeroActivo.id && s.estado !== "finalizada",
   );
+  const solPorCalificar = [...estado.solicitudes]
+    .reverse()
+    .find(
+      (s) =>
+        s.pasajeroId === pasajeroActivo.id &&
+        s.estado === "finalizada" &&
+        !s.calificacion,
+    );
   const historialViajes = estado.solicitudes.filter((s) => s.pasajeroId === pasajeroActivo.id);
   const unidad = solActiva?.unidadId
     ? estado.unidades.find((u) => u.id === solActiva.unidadId)
@@ -618,8 +630,66 @@ export function PasajeroView() {
               <p className="text-slate-300"><strong>Celular:</strong> {pasajeroActivo.telefono}</p>
               <p className="text-slate-300"><strong>Código Familiar:</strong> {pasajeroActivo.codigoUsuario}</p>
             </div>
+            ) : solPorCalificar ? (
+            <div className="space-y-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-b from-amber-500/15 to-[#0d1626] p-4 shadow-lg">
+              <div className="text-center">
+                <p className="text-xs font-black uppercase tracking-wider text-amber-400">
+                  Viaje Finalizado
+                </p>
+                <h2 className="mt-0.5 text-base font-extrabold text-white">
+                  ¿Cómo estuvo tu servicio?
+                </h2>
+                <p className="text-xs text-slate-300">
+                  {solPorCalificar.origen} → {solPorCalificar.destino}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 py-1">
+                {[1, 2, 3, 4, 5].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    aria-label={`${num} estrellas`}
+                    onClick={() => setEstrellasSel(num)}
+                    className="rounded-xl p-1.5 transition-transform active:scale-90"
+                  >
+                    <Star
+                      className={`size-9 ${
+                        num <= estrellasSel
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-slate-600"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <Input
+                placeholder="Comentario opcional sobre el conductor..."
+                value={comentarioCalif}
+                onChange={(e) => setComentarioCalif(e.target.value)}
+                className="border-slate-700 bg-[#070d19] text-white"
+              />
+
+              <Button
+                type="button"
+                className="w-full rounded-xl bg-amber-400 py-5 font-extrabold text-slate-950 hover:bg-amber-300"
+                onClick={() => {
+                  acciones.calificarServicio(
+                    solPorCalificar.id,
+                    estrellasSel,
+                    comentarioCalif,
+                  );
+                  setComentarioCalif("");
+                  setEstrellasSel(5);
+                  toast.success("¡Gracias por tu calificación!");
+                }}
+              >
+                Enviar Calificación ({estrellasSel} ★)
+              </Button>
+            </div>
           ) : unidad ? (
-            <>
+              <>
               <div className="space-y-3 rounded-2xl border-2 border-emerald-500/75 bg-gradient-to-b from-[#0f2428] via-[#0c1a24] to-[#0a1320] p-3.5 shadow-[0_0_24px_-6px_rgba(16,185,129,0.35)]">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-emerald-400">

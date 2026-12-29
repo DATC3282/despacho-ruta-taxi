@@ -377,6 +377,13 @@ function crearAcciones(
       })),
     estiloMapa: (estilo: EstiloMapa) => set((e) => acc.cambiarEstiloMapa(e, estilo)),
     nombreApp: (nombre: string) => set((e) => acc.cambiarNombreApp(e, nombre)),
+    telefonoCentral: (tel: string) => {
+      const limpio = tel.trim().slice(0, 30);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("sigo_telefono_central_v1", limpio);
+      }
+      set((e) => ({ ...e, telefonoCentral: limpio } as Estado));
+    },
     logoSistema: (logo: string | null) => set((e) => ({ ...e, logoSistema: logo })),
     guardarRutaMapa: (ruta: RutaMapa) =>
       set((e) => ({ ...e, rutasMapa: guardar(e.rutasMapa, ruta) })),
@@ -459,6 +466,18 @@ function crearAcciones(
       set((e) => acc.confirmarAbordo(e, m, id));
     },
     finalizarCarrera: (id: string) => set((e) => acc.finalizarCarrera(e, id)),
+    certificarLlegadaRuta: (unidadId: string, sumarVuelta = true) => {
+      const m = meta();
+      set((e) => acc.certificarLlegadaRuta(e, m, unidadId, sumarVuelta));
+    },
+    llamarUnidadesPuntoSalida: (unidadIds: string[]) => {
+      const m = meta();
+      set((e) => acc.llamarUnidadesPuntoSalida(e, m, unidadIds));
+    },
+    registrarSalidaUnidadRuta: (unidadId: string) =>
+      set((e) => acc.registrarSalidaUnidadRuta(e, unidadId)),
+    calificarServicio: (solicitudId: string, estrellas: number, comentario = "") =>
+      set((e) => acc.calificarServicio(e, solicitudId, estrellas, comentario)),
     cambiarGps: (id: string, activo: boolean) => {
       const m = meta();
       set((e) => acc.cambiarGps(e, m, id, activo));

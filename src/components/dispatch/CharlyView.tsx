@@ -1,4 +1,6 @@
 import {
+  Bus,
+  CheckSquare,
   LogOut,
   MapPin,
   Maximize2,
@@ -43,6 +45,19 @@ export function CharlyView() {
   const { estado, acciones } = useDespacho();
   const charly = estado.usuarios.find((u) => u.rol === "charly" && u.id === estado.sesion.charlyId);
   const [mapaAmpliado, setMapaAmpliado] = useState(false);
+  const [seleccionCola, setSeleccionCola] = useState<string[]>([]);
+
+  const colaRuta = useMemo(() => {
+    return estado.unidades
+      .filter((u) => u.modalidad === "ruta" && !u.desconectada && (u.ordenColaRuta ?? 0) > 0)
+      .sort((a, b) => (a.ordenColaRuta ?? 999) - (b.ordenColaRuta ?? 999));
+  }, [estado.unidades]);
+
+  const alternarUnidadCola = (id: string) => {
+    setSeleccionCola((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
     const [gpsApagado, setGpsApagado] = useState(false);
 
   const verificarGps = () => {
@@ -181,7 +196,27 @@ export function CharlyView() {
               </Button>
             </div>
           </header>
-
+          {gpsApagado ? (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 rounded-2xl border-2 border-red-400 bg-red-600 px-3 py-2 text-white shadow-lg"
+            >
+              <div className="flex items-center gap-2 text-xs">
+                <WifiOff className="size-5 shrink-0 animate-pulse" />
+                <div>
+                  <p className="font-black uppercase">GPS del celular apagado</p>
+                  <p className="text-[11px] text-red-100">Activa la ubicación para tu punto de control</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={verificarGps}
+                className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-black text-red-700 shadow active:scale-95"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : null}
           {/* Tarjeta Perfil Charly y Punto Asignado */}
           <div
             className={cn(
@@ -207,6 +242,97 @@ export function CharlyView() {
                 </p>
               </div>
             </div>
+          </div>
+           {/* Cola de Ruta en Vivo (Selección múltiple 1, 2, 3...) */}
+          <div
+            className={cn(
+              "space-y-2 rounded-2xl border p-3 shadow-sm",
+              esOscuro
+                ? "border-amber-400/40 bg-[#0d1626]"
+                : "border-amber-500/50 bg-white",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-amber-500">
+                <Bus className="size-4" />
+                <h2 className="text-xs font-black uppercase tracking-wide">
+                  Cola Ruta ({colaRuta.length})
+                </h2>
+              </div>
+              {seleccionCola.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    acciones.llamarUnidadesPuntoSalida(seleccionCola);
+                    toast.success(`Orden de avance enviada a ${seleccionCola.length} unidad(es)`);
+                    setSeleccionCola([]);
+                  }}
+                  className="rounded-xl bg-amber-400 px-2.5 py-1 text-[11px] font-black text-slate-950 shadow active:scale-95"
+                >
+                  Llamar ({seleccionCola.length})
+                </button>
+              ) : null}
+            </div>
+
+            {colaRuta.length === 0 ? (
+              <p className="text-[11px] opacity-70">
+                Sin unidades formadas en estación. Central las ingresa al certificar llegada.
+              </p>
+            ) : (
+              <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
+                {colaRuta.map((u, idx) => {
+                  const marcado = seleccionCola.includes(u.id);
+                  const cond = estado.conductores.find((c) => c.id === u.conductorId);
+                  return (
+                    <div
+                      key={u.id}
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-xs",
+                        u.llamadoCharlyPos
+                          ? "border-emerald-500/70 bg-emerald-500/15"
+                          : marcado
+                            ? "border-amber-400 bg-amber-400/15"
+                            : esOscuro
+                              ? "border-slate-800 bg-[#070d19]"
+                              : "border-slate-200 bg-slate-50",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => alternarUnidadCola(u.id)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        <CheckSquare
+                          className={cn(
+                            "size-4 shrink-0",
+                            marcado ? "text-amber-400" : "opacity-45",
+                          )}
+                        />
+                        <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[11px] font-black text-slate-950">
+                          #{idx + 1} · {u.alias || u.disco}
+                        </span>
+                        <span className="truncate text-[11px] font-semibold">
+                          {cond?.nombre ?? u.placa}
+                        </span>
+                      </button>
+
+                      {u.llamadoCharlyPos ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            acciones.registrarSalidaUnidadRuta(u.id);
+                            toast.info(`Unidad ${u.alias || u.disco} salió del punto`);
+                          }}
+                          className="shrink-0 rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-black text-white shadow active:scale-95"
+                        >
+                          Carril #{u.llamadoCharlyPos} · Salió
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Mapa GPS Grande Ampliable */}
@@ -262,7 +388,7 @@ export function CharlyView() {
           <button
             type="button"
             onClick={() => {
-              acciones.panico(`Charly (${charly.punto || charly.nombre})`);
+              acciones.panico("Charly", charly.id);
               toast.error("¡Alerta de Pánico enviada a Central!");
             }}
             className="flex h-24 w-full flex-col items-center justify-center rounded-2xl border-2 border-red-400/50 bg-red-600 px-2 text-center text-white shadow-lg transition-transform active:scale-95 hover:bg-red-500"

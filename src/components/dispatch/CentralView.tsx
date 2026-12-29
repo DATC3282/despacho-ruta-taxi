@@ -1,4 +1,6 @@
 import {
+  Bus,
+  CheckCircle2,
   ClipboardList,
   KeyRound,
   Map as MapIcon,
@@ -6,6 +8,7 @@ import {
   Send,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { useDespacho } from "@/lib/dispatch/store";
@@ -42,7 +45,8 @@ function BadgeContador({
 }
 
 export function CentralView() {
-  const { estado } = useDespacho();
+  const { estado, acciones } = useDespacho();
+  const [unidadRutaSel, setUnidadRutaSel] = useState("");
   const [modoVista, setModoVista] = useState<"monitoreo" | "registros">("monitoreo");
   const [pestana, setPestana] = useState<PestanaDerecha>("despacho");
 
@@ -170,8 +174,73 @@ export function CentralView() {
             {pestana === "despacho" ? (
               <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2.5">
                 <AlertsPanel compacto />
+
+                {/* Control de Estación Ruta: Certificar llegada (+1 Ruta) e ingresar a Cola de Charly */}
+                <div className="space-y-2 rounded-xl border border-amber-400/40 bg-card p-2.5 shadow-xs">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase text-amber-500">
+                    <span className="flex items-center gap-1.5">
+                      <Bus className="size-3.5" /> Estación Ruta · Cola Charly
+                    </span>
+                    <span className="font-mono text-[11px]">
+                      {
+                        estado.unidades.filter(
+                          (u) => u.modalidad === "ruta" && (u.ordenColaRuta ?? 0) > 0,
+                        ).length
+                      }{" "}
+                      en cola
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <select
+                      aria-label="Seleccionar unidad de ruta"
+                      value={unidadRutaSel}
+                      onChange={(e) => setUnidadRutaSel(e.target.value)}
+                      className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs font-semibold"
+                    >
+                      <option value="">Elegir unidad de Ruta...</option>
+                      {estado.unidades
+                        .filter((u) => u.modalidad === "ruta" && !u.desconectada)
+                        .map((u) => (
+                          <option key={u.id} value={u.id}>
+                            Alias {u.alias || u.disco} · {u.placa}
+                            {u.ordenColaRuta ? ` (En cola #${u.ordenColaRuta})` : ""}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!unidadRutaSel}
+                      onClick={() => {
+                        if (!unidadRutaSel) return;
+                        acciones.certificarLlegadaRuta(unidadRutaSel, true);
+                        toast.success("Llegada certificada (+1 vuelta Ruta) y enviada a cola");
+                        setUnidadRutaSel("");
+                      }}
+                      className="flex items-center justify-center gap-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-bold text-white disabled:opacity-40"
+                    >
+                      <CheckCircle2 className="size-3.5" /> Certificar (+1 Ruta)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!unidadRutaSel}
+                      onClick={() => {
+                        if (!unidadRutaSel) return;
+                        acciones.certificarLlegadaRuta(unidadRutaSel, false);
+                        toast.info("Unidad ingresada a la cola de salida");
+                        setUnidadRutaSel("");
+                      }}
+                      className="rounded-md border bg-secondary px-2 py-1.5 text-[11px] font-bold disabled:opacity-40"
+                    >
+                      Ingresar a Cola
+                    </button>
+                  </div>
+                </div>
+
                 <AsignacionRapida />
               </div>
+                
             ) : pestana === "pedidos" ? (
               <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
                 <DespachoPinPanel />

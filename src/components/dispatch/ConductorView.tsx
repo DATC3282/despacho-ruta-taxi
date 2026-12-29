@@ -10,6 +10,7 @@ import {
   Navigation,
   Satellite,
   ShieldAlert,
+  Star,
   Sun,
   TriangleAlert,
   WifiOff,
@@ -242,6 +243,60 @@ export function ConductorView() {
               </header>
 
               {/* Alerta Roja si el GPS del celular está apagado */}
+               {/* Estadísticas de Servicio: Taxi, Ruta y Valoración */}
+              <div
+                className={cn(
+                  "grid grid-cols-3 gap-2 rounded-2xl border p-2.5 text-center shadow-sm",
+                  esOscuro
+                    ? "border-slate-800 bg-[#0d1626]"
+                    : "border-slate-300 bg-white",
+                )}
+              >
+                <div>
+                  <p className="text-[10px] font-bold uppercase opacity-65">Servicios Taxi</p>
+                  <p className="font-mono text-lg font-black text-amber-500">
+                    {conductor.viajesTaxi ?? 0}
+                  </p>
+                </div>
+                <div className="border-x border-slate-700/40">
+                  <p className="text-[10px] font-bold uppercase opacity-65">Vueltas Ruta</p>
+                  <p className="font-mono text-lg font-black text-emerald-500">
+                    {conductor.viajesRuta ?? 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase opacity-65">Valoración</p>
+                  <p className="inline-flex items-center justify-center gap-1 font-mono text-lg font-black text-amber-400">
+                    <Star className="size-4 fill-amber-400 text-amber-400" />
+                    {conductor.calificacionTotal && conductor.calificacionTotal > 0
+                      ? ((conductor.calificacionSuma ?? 0) / conductor.calificacionTotal).toFixed(1)
+                      : "5.0"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Alerta de Avance al Punto de Salida (Llamado por Charly) */}
+              {unidad?.llamadoCharlyPos ? (
+                <div
+                  role="alert"
+                  className="animate-pulse rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-500 to-amber-600 p-3.5 text-slate-950 shadow-xl"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-slate-950 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-400">
+                      LLAMADO DE CHARLY · RUTA
+                    </span>
+                    <span className="font-mono text-xs font-extrabold">
+                      {unidad.llamadoCharlyHora ?? ""}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-base font-black uppercase leading-tight">
+                    ¡ATENCIÓN ALIAS {unidad.alias || unidad.disco}! AVANZA AL PUNTO DE SALIDA
+                  </p>
+                  <p className="mt-0.5 text-xs font-extrabold">
+                    Turno en carril: Posición #{unidad.llamadoCharlyPos}
+                  </p>
+                </div>
+              ) : null}
               {gpsApagadoCelular ? (
                 <div
                   role="alert"
