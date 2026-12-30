@@ -49,7 +49,12 @@ export function PasajeroView() {
   const esOscuro = tema === "oscuro";
   const cambiarTema = () => {
   const [gpsApagado, setGpsApagado] = useState(false);
-  const [comunicado, setComunicado] = useState<{ id: string; titulo: string; texto: string } | null>(() => {
+  const [comunicado, setComunicado] = useState<{
+    id: string;
+    titulo: string;
+    texto: string;
+    videoUrl?: string;
+  } | null>(() => {
   const [estrellasSel, setEstrellasSel] = useState<number>(5);
   const [comentarioCalif, setComentarioCalif] = useState("");
     if (typeof window === "undefined") return null;
@@ -501,25 +506,70 @@ export function PasajeroView() {
           </button>
         </div>
       ) : null}
-      {comunicado ? (
-        <div className="mx-3 mt-2 flex items-start justify-between gap-2 rounded-2xl border border-amber-400/70 bg-amber-500/15 px-3.5 py-2.5 text-xs shadow">
-          <div className="space-y-0.5">
-            <p className="font-black uppercase tracking-wide text-amber-500">
-              📢 {comunicado.titulo}
-            </p>
-            <p className="leading-snug opacity-90">{comunicado.texto}</p>
+     {comunicado ? (
+        <div className="mx-3 mt-2 space-y-2 rounded-2xl border border-amber-400/70 bg-amber-500/15 px-3.5 py-2.5 text-xs shadow">
+          <div className="flex items-start justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="font-black uppercase tracking-wide text-amber-500">
+                📢 {comunicado.titulo}
+              </p>
+              <p className="leading-snug opacity-90">{comunicado.texto}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Cerrar comunicado"
+              onClick={() => {
+                window.localStorage.setItem("sigo_comunicado_leido_id", comunicado.id);
+                setComunicado(null);
+              }}
+              className="shrink-0 rounded-lg p-1 opacity-70 hover:opacity-100"
+            >
+              <X className="size-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Cerrar comunicado"
-            onClick={() => {
-              window.localStorage.setItem("sigo_comunicado_leido_id", comunicado.id);
-              setComunicado(null);
-            }}
-            className="shrink-0 rounded-lg p-1 opacity-70 hover:opacity-100"
-          >
-            <X className="size-4" />
-          </button>
+
+          {comunicado.videoUrl ? (
+            (() => {
+              const url = comunicado.videoUrl.trim();
+              const ytMatch = url.match(
+                /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+              );
+              if (ytMatch?.[1]) {
+                const ytBase = "https://youtube.com" + "/embed/";
+                return (
+                  <div className="overflow-hidden rounded-xl border border-amber-400/40 bg-black">
+                    <iframe
+                      title={comunicado.titulo}
+                      src={ytBase + ytMatch[1] + "?rel=0"}
+                      className="aspect-video w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                );
+              }
+              if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+                return (
+                  <video
+                    src={url}
+                    controls
+                    playsInline
+                    className="max-h-48 w-full rounded-xl border border-amber-400/40 bg-black"
+                  />
+                );
+              }
+              return (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-[11px] font-black text-slate-950 shadow"
+                >
+                  ▶ Ver Video Informativo
+                </a>
+              );
+            })()
+          ) : null}
         </div>
       ) : null}
       <div className="flex-1 overflow-y-auto px-3.5 py-3">

@@ -1051,7 +1051,13 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
   const [f, setF] = useState<Cliente | null>(null);
   const [avisoTitulo, setAvisoTitulo] = useState("");
   const [avisoTexto, setAvisoTexto] = useState("");
-  const [avisoActivo, setAvisoActivo] = useState<{ id: string; titulo: string; texto: string } | null>(() => {
+  const [avisoVideo, setAvisoVideo] = useState("");
+  const [avisoActivo, setAvisoActivo] = useState<{
+    id: string;
+    titulo: string;
+    texto: string;
+    videoUrl?: string;
+  } | null>(() => {
     if (typeof window === "undefined") return null;
     try {
       const guardado = window.localStorage.getItem("sigo_comunicado_pasajeros_v1");
@@ -1070,14 +1076,16 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
       id: String(Date.now()),
       titulo: avisoTitulo.trim(),
       texto: avisoTexto.trim(),
+      videoUrl: avisoVideo.trim() || undefined,
     };
     window.localStorage.setItem("sigo_comunicado_pasajeros_v1", JSON.stringify(nuevoAviso));
     setAvisoActivo(nuevoAviso);
     setAvisoTitulo("");
     setAvisoTexto("");
+    setAvisoVideo("");
     toast.success("Comunicado publicado para todos los pasajeros");
   };
-
+  
   const nuevo = (): Cliente => ({
     id: nuevoId(),
     codigoUsuario: "",
@@ -1118,9 +1126,9 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
             </Button>
           ) : null}
         </div>
-        <div className="mt-2.5 grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
+        <div className="mt-2.5 grid gap-2 sm:grid-cols-[1fr_1.5fr_1.2fr_auto]">
           <Input
-            placeholder="Título (Ej. Tarifa promocional)"
+            placeholder="Título (Ej. Tráfico en Av. Américas)"
             value={avisoTitulo}
             onChange={(e) => setAvisoTitulo(e.target.value)}
           />
@@ -1128,6 +1136,11 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
             placeholder="Mensaje para todos los usuarios..."
             value={avisoTexto}
             onChange={(e) => setAvisoTexto(e.target.value)}
+          />
+          <Input
+            placeholder="Link video YouTube / MP4 (opcional)"
+            value={avisoVideo}
+            onChange={(e) => setAvisoVideo(e.target.value)}
           />
           <Button
             type="button"
