@@ -784,6 +784,15 @@ export function PasajeroView() {
                     <p className="text-slate-300">
                       Conductor: <strong className="text-sm font-extrabold text-white">{conductor?.nombre ?? "En ruta"}</strong>
                     </p>
+                    {conductor ? (
+                      <p className="inline-flex items-center gap-1 text-xs font-bold text-amber-400">
+                        <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                        {conductor.calificacionTotal && conductor.calificacionTotal > 0
+                          ? ((conductor.calificacionSuma ?? 0) / conductor.calificacionTotal).toFixed(1)
+                          : "5.0"}{" "}
+                        · {(conductor.viajesTaxi ?? 0) + (conductor.viajesRuta ?? 0)} servicios
+                      </p>
+                    ) : null}
                     <p className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
                       <ShieldCheck className="size-3.5" /> Conductor verificado Alianza 46
                     </p>
