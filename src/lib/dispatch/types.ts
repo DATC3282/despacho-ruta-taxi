@@ -84,6 +84,7 @@ export interface Cliente {
   /** Copia de cédula */
   copiaCedula: string | null;
   verificacion: EstadoVerificacion;
+  fechaRegistro?: string;
 }
 
 export type EstadoSolicitud = "pendiente" | "asignada" | "abordo" | "finalizada";

@@ -209,6 +209,14 @@ function crearAcciones(
           return Number.isNaN(n) ? max : Math.max(max, n);
         }, 25);
         const nuevoCodigo = String(maxNum + 1).padStart(4, "0");
+        const fechaRegistro = new Date().toLocaleString("es-EC", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
         const nuevoCliente: Cliente = {
           id: crypto.randomUUID(),
           codigoUsuario: nuevoCodigo,
@@ -221,6 +229,7 @@ function crearAcciones(
           foto: datos.foto,
           copiaCedula: datos.copiaCedula,
           verificacion: "pendiente",
+          fechaRegistro,
         };
 
         if (ticketEncontrado) {
@@ -237,11 +246,17 @@ function crearAcciones(
           void guardarTicketsNube([quemado]);
         }
 
+        const conAlertaRegistro = crearAlertaSeguridad(
+          e,
+          "Nuevo pasajero afiliado",
+          `${nuevoCliente.nombre} (Cód. ${nuevoCliente.codigoUsuario}) ingresó usando el código ${ref} el ${fechaRegistro}.`,
+        );
+
         res = { ok: true, error: null, cliente: nuevoCliente };
         return {
-          ...e,
-          clientes: [...e.clientes, nuevoCliente],
-          sesion: { ...e.sesion, pasajeroId: nuevoCliente.id },
+          ...conAlertaRegistro,
+          clientes: [...conAlertaRegistro.clientes, nuevoCliente],
+          sesion: { ...conAlertaRegistro.sesion, pasajeroId: nuevoCliente.id },
         };
       });
       return res;

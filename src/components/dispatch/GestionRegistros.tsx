@@ -1189,11 +1189,15 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
                     onVer={onVer}
                   />
                 </TableCell>
-                <TableCell className="font-medium">{p.nombre}</TableCell>
-                <TableCell className="font-mono">{p.cedula}</TableCell>
-                <TableCell className="font-mono">{p.telefono}</TableCell>
-                <TableCell>{p.correo || "—"}</TableCell>
-                <TableCell>
+                <TableCell className="font-medium">
+                  <div>
+                    <p>{c.nombre}</p>
+                    <p className="text-[11px] font-normal text-muted-foreground">
+                      Cód. {c.codigoUsuario} · Ref. {c.codigoReferido}
+                      {c.fechaRegistro ? ` · Reg: ${c.fechaRegistro}` : ""}
+                    </p>
+                  </div>
+                </TableCell>
                   <div className="flex flex-col items-start gap-1">
                     <BadgeVerificacion estado={p.verificacion} />
                     <div className="flex items-center gap-1">
