@@ -195,7 +195,7 @@ export function TopBar({
           aria-label="Selector de vista"
           className="ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
         >
-          <div className="flex min-w-0 gap-1 overflow-x-auto rounded-lg border bg-background p-1">
+         <div className="flex min-w-0 gap-1 overflow-x-auto rounded-lg border bg-background p-1">
             {vistasVisibles.map((v) => (
               <Link
                 key={v.id}
@@ -209,7 +209,7 @@ export function TopBar({
                     : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                 )}
               >
-                {v.nombre}
+                {v.id === "administrador" && esSupervisor ? "Supervisor" : v.nombre}
               </Link>
             ))}
           </div>
