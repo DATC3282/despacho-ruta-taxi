@@ -1508,11 +1508,15 @@ function TabUsuariosSistema() {
 }
 export function GestionRegistros({
   pestanaInicial = "conductores",
+  rolActual = "supervisor",
 }: {
   pestanaInicial?: PestanaRegistro;
+  rolActual?: "administrador" | "supervisor";
 }) {
   const [pestana, setPestana] = useState<PestanaRegistro>(pestanaInicial);
   const [vistaPrevia, setVistaPrevia] = useState<{ titulo: string; url: string } | null>(null);
+  const esAdmin = rolActual === "administrador";
+  const pestanasVisibles = PESTANAS.filter((p) => !p.soloAdmin || esAdmin);
 
   const abrirVistaPrevia = (titulo: string, url: string) => setVistaPrevia({ titulo, url });
 
@@ -1532,7 +1536,7 @@ export function GestionRegistros({
         aria-label="Categorías de registros"
         className="flex gap-1 overflow-x-auto rounded-lg border bg-card p-1"
       >
-        {PESTANAS.map((p) => {
+        {pestanasVisibles.map((p) => {
           const Icono = p.icono;
           const activa = pestana === p.id;
           return (
@@ -1560,8 +1564,9 @@ export function GestionRegistros({
       {pestana === "unidades" ? <TabUnidades onVer={abrirVistaPrevia} /> : null}
       {pestana === "charlys" ? <TabCharlys /> : null}
       {pestana === "pasajeros" ? <TabPasajeros onVer={abrirVistaPrevia} /> : null}
+      {pestana === "usuarios" && esAdmin ? <TabUsuariosSistema /> : null}
 
-     <Dialog open={vistaPrevia !== null} onOpenChange={(o) => !o && setVistaPrevia(null)}>
+      <Dialog open={vistaPrevia !== null} onOpenChange={(o) => !o && setVistaPrevia(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{vistaPrevia?.titulo}</DialogTitle>
@@ -1578,4 +1583,4 @@ export function GestionRegistros({
       </Dialog>
     </div>
   );
-  }
+}
