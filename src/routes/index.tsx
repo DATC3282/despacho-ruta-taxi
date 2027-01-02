@@ -133,7 +133,9 @@ function PantallaAcceso({
       localStorage.setItem(STORAGE_SESION, JSON.stringify(encontrado));
       onLogin(encontrado);
 
-      if (!esAdminOSup && vista === "administrador") {
+      if (encontrado.rol === "supervisor") {
+        void navigate({ search: { vista: "administrador" } });
+      } else if (!esAdminOSup && vista === "administrador") {
         void navigate({ search: { vista: "central" } });
       }
     } catch {
@@ -240,6 +242,11 @@ function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion
 
   if (requiereLogin && (!sesion || sinPermisoAdmin)) {
     return <PantallaAcceso vista={vista} onLogin={setSesion} />;
+  }
+
+  if (sesion?.rol === "supervisor" && vista === "central") {
+    void navigate({ search: { vista: "administrador" } });
+    return null;
   }
 
   return (
