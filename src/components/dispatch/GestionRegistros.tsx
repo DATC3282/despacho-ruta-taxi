@@ -52,13 +52,19 @@ import {
 
 import { Foto, ModalidadBadge, Selector } from "./comunes";
 
-export type PestanaRegistro = "conductores" | "unidades" | "charlys" | "pasajeros";
+export type PestanaRegistro = "conductores" | "unidades" | "charlys" | "pasajeros" | "usuarios";
 
-const PESTANAS: { id: PestanaRegistro; etiqueta: string; icono: typeof IdCard }[] = [
+const PESTANAS: {
+  id: PestanaRegistro;
+  etiqueta: string;
+  icono: typeof IdCard;
+  soloAdmin?: boolean;
+}[] = [
   { id: "conductores", etiqueta: "Conductores", icono: IdCard },
   { id: "unidades", etiqueta: "Unidades", icono: Bus },
   { id: "charlys", etiqueta: "Charlys", icono: MapPin },
   { id: "pasajeros", etiqueta: "Pasajeros (App Usuario)", icono: UserCheck },
+  { id: "usuarios", etiqueta: "Claves Admin / Sup / Central", icono: UserCheck, soloAdmin: true },
 ];
 
 function Campo({
@@ -1346,7 +1352,160 @@ function TabPasajeros({ onVer }: { onVer: (titulo: string, url: string) => void 
     </div>
   );
 }
+function TabUsuariosSistema() {
+  const { estado, acciones } = useDespacho();
+  const usuariosSistema = estado.usuarios.filter(
+    (u) => u.rol === "administrador" || u.rol === "supervisor" || u.rol === "central" || u.rol === "charly",
+  );
+  const [f, setF] = useState<Usuario | null>(null);
 
+  const nuevo = (): Usuario => ({
+    id: nuevoId(),
+    nombre: "",
+    cedula: "",
+    telefono: "",
+    direccion: "",
+    usuario: "",
+    clave: "",
+    rol: "supervisor",
+    punto: "",
+    lat: CENTRO_GUAYAQUIL[0],
+    lng: CENTRO_GUAYAQUIL[1],
+    comunicacion: true,
+    ingresado: false,
+  });
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Solo el <strong>Administrador</strong> puede crear o cambiar claves de Administrador, Supervisor, Central y Charly.
+        </p>
+        <Button onClick={() => setF(nuevo())}>
+          <Plus aria-hidden /> Nuevo usuario / clave
+        </Button>
+      </div>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rol</TableHead>
+              <TableHead>Nombre</TableHead>
+              <TableHead>Usuario</TableHead>
+              <TableHead>Contraseña</TableHead>
+              <TableHead>Punto (Charly)</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {usuariosSistema.map((u) => (
+              <TableRow key={u.id}>
+                <TableCell className="font-bold uppercase">{u.rol}</TableCell>
+                <TableCell className="font-medium">{u.nombre}</TableCell>
+                <TableCell className="font-mono">{u.usuario}</TableCell>
+                <TableCell className="font-mono">{u.clave}</TableCell>
+                <TableCell>{u.punto || "—"}</TableCell>
+                <TableCell>
+                  <BotonesFila
+                    nombre={u.nombre}
+                    onEditar={() => setF(u)}
+                    onEliminar={() => {
+                      if (u.id === "a1") {
+                        toast.error("El Administrador principal no puede ser eliminado");
+                        return;
+                      }
+                      acciones.eliminarUsuario(u.id);
+                    }}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ModalFormulario
+        titulo="Credenciales de Sistema"
+        abierto={f !== null}
+        onCerrar={() => setF(null)}
+        onGuardar={() => {
+          if (!f) return;
+          const res = acciones.guardarUsuario({
+            ...f,
+            usuario: f.usuario.trim(),
+            clave: f.clave.trim() || "1234",
+          });
+          if (!res.ok && res.error) toast.error(res.error);
+        }}
+      >
+        {f ? (
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="usr-rol">Rol del usuario *</Label>
+              <Selector
+                id="usr-rol"
+                value={f.rol}
+                onChange={(ev) => setF({ ...f, rol: ev.target.value as Usuario["rol"] })}
+              >
+                <option value="administrador">Administrador (Control Total)</option>
+                <option value="supervisor">Supervisor (Operación y Configuración)</option>
+                <option value="central">Central (Despacho)</option>
+                <option value="charly">Charly (Punto de Control)</option>
+              </Selector>
+            </div>
+            <Campo
+              id="usr-nombre"
+              etiqueta="Nombre completo *"
+              valor={f.nombre}
+              onChange={(nombre) => setF({ ...f, nombre })}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="usr-cedula"
+                etiqueta="Cédula *"
+                valor={f.cedula}
+                max={13}
+                onChange={(cedula) => setF({ ...f, cedula })}
+              />
+              <Campo
+                id="usr-tel"
+                etiqueta="Teléfono *"
+                valor={f.telefono}
+                max={15}
+                onChange={(telefono) => setF({ ...f, telefono })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="usr-login"
+                etiqueta="Usuario de acceso *"
+                valor={f.usuario}
+                max={40}
+                onChange={(usuario) => setF({ ...f, usuario })}
+              />
+              <Campo
+                id="usr-pass"
+                etiqueta="Contraseña *"
+                valor={f.clave}
+                max={30}
+                onChange={(clave) => setF({ ...f, clave })}
+              />
+            </div>
+            {f.rol === "charly" ? (
+              <Campo
+                id="usr-punto"
+                etiqueta="Ubicación / Punto de control *"
+                valor={f.punto}
+                placeholder="Ej. Parada Norte / Terminal"
+                onChange={(punto) => setF({ ...f, punto })}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </ModalFormulario>
+    </div>
+  );
+}
 export function GestionRegistros({
   pestanaInicial = "conductores",
 }: {

@@ -120,7 +120,7 @@ export function BotonZelloGrande({
         )}
       >
         {enVivoOtro
-          ? `Hablando: ${enVivoOtro.autor}`
+          ? `🎙️ Modulando: ${enVivoOtro.etiquetaZello || enVivoOtro.autor}`
           : bloqueo
             ? "Canal bloqueado"
             : "Mantener para hablar"}

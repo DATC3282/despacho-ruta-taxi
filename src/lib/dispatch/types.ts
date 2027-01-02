@@ -1,12 +1,12 @@
 export type Modalidad = "ruta" | "taxi";
 /** Estado operativo de la unidad visto por Central. */
 export type EstadoUnidad = "activo-ruta" | "activo-taxi" | "desconectado";
-export type Rol = "administrador" | "central" | "charly" | "conductor" | "pasajero";
+export type Rol = "administrador" | "supervisor" | "central" | "charly" | "conductor" | "pasajero";
 export type RolUsuario = Exclude<Rol, "conductor" | "pasajero">;
 export type Canal = "operaciones" | "radio";
 export type TipoAlerta = "abordo" | "gps" | "panico" | "turno";
 export type EstadoVerificacion = "pendiente" | "verificado" | "rechazado";
-export type DestinatarioChat = "central" | "charly" | "administrador";
+export type DestinatarioChat = "central" | "charly" | "administrador" | "supervisor";
 
 export interface Conductor {
   id: string;
@@ -204,6 +204,7 @@ export interface TransmisionEnVivo {
   autorId: string | null;
   autor: string;
   rol: Rol;
+  etiquetaZello: string;
 }
 
 /** Ruta trazada sobre las calles de Guayaquil / Durán para mostrar en el mapa */
@@ -272,6 +273,7 @@ export const CENTRO_GUAYAQUIL: [number, number] = [-2.1894, -79.8891];
 
 export const ETIQUETA_ROL: Record<Rol, string> = {
   administrador: "Administrador",
+  supervisor: "Supervisor",
   central: "Central",
   charly: "Charly",
   conductor: "Conductor",

@@ -60,7 +60,16 @@ export function TopBar({
   onCerrarSesion?: () => void;
 }) {
   const { estado } = useDespacho();
-  const { nombreApp, logoSistema, sesion, usuarios, conductores, unidades, clientes } = estado;
+  const {
+    nombreApp,
+    logoSistema,
+    sesion,
+    usuarios,
+    conductores,
+    unidades,
+    clientes,
+    transmisionEnVivo,
+  } = estado;
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
 
   useEffect(() => {
@@ -81,14 +90,20 @@ export function TopBar({
     }
   };
 
-  const staff = leerSesionStaff();
+ const staff = leerSesionStaff();
   const rolStaff = String(staff?.rol ?? "").toLowerCase();
   const esAdmin = rolStaff === "administrador" || rolStaff === "admin";
+  const esSupervisor = rolStaff === "supervisor";
   const vistasVisibles = esAdmin ? VISTAS : VISTAS.filter((v) => v.id === vista);
+  const seccionesVisibles = esAdmin
+    ? SECCIONES
+    : SECCIONES.filter((s) => s.id !== "usuarios");
 
   let quien = "";
   if (vista === "administrador") {
-    quien = usuarios.find((u) => u.rol === "administrador")?.nombre ?? "";
+    quien = esSupervisor
+      ? `SUPERVISOR · ${staff?.nombre ?? "Supervisor"}`
+      : `ADMINISTRADOR · ${staff?.nombre ?? usuarios.find((u) => u.rol === "administrador")?.nombre ?? ""}`;
   } else if (vista === "central") {
     quien = usuarios.find((u) => u.rol === "central")?.nombre ?? "";
   } else if (vista === "charly") {
@@ -121,10 +136,19 @@ export function TopBar({
             </p>
           </div>
         </div>
-        {quien ? (
+         {quien ? (
           <p className="hidden font-display text-lg font-semibold uppercase tracking-wide sm:block md:absolute md:left-1/2 md:-translate-x-1/2">
             {quien}
           </p>
+        ) : null}
+
+        {transmisionEnVivo ? (
+          <div
+            role="status"
+            className="animate-pulse rounded-full border border-emerald-400 bg-emerald-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white shadow-md"
+          >
+            🎙️ Modulando: {transmisionEnVivo.etiquetaZello || transmisionEnVivo.autor}
+          </div>
         ) : null}
       </div>
 
@@ -136,7 +160,7 @@ export function TopBar({
               <button
                 type="button"
                 aria-label="Menú de administración"
-                title="Opciones de Administrador"
+                title={esSupervisor ? "Opciones de Supervisor" : "Opciones de Administrador"}
                 className="inline-flex shrink-0 items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
               >
                 <Menu className="size-4" aria-hidden />
@@ -144,9 +168,11 @@ export function TopBar({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuLabel>Panel de Administración</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                {esSupervisor ? "Panel de Supervisor" : "Panel de Administración"}
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {SECCIONES.map((s) => {
+              {seccionesVisibles.map((s) => {
                 const Icono = ICONOS_ADMIN[s.id];
                 return (
                   <DropdownMenuItem key={s.id} asChild>

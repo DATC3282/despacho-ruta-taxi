@@ -1022,3 +1022,42 @@ export function calificarServicio(
       : e.conductores,
   };
 }
+/** Construye el nombre exacto que todos verán al modular por Zello. */
+export function resolverEtiquetaZello(
+  e: Estado,
+  rol: Rol,
+  autorId: string | null,
+): string {
+  if (rol === "conductor") {
+    const unidad = e.unidades.find(
+      (u) => u.id === autorId || u.conductorId === autorId,
+    );
+    return unidad?.alias ? `Unidad ${unidad.alias}` : "Unidad";
+  }
+  if (rol === "charly") {
+    const ch = e.usuarios.find((u) => u.id === autorId);
+    const ubicacion = ch?.punto?.trim();
+    return ubicacion ? `Charly · ${ubicacion}` : "Charly";
+  }
+  if (rol === "central") return "Central";
+  if (rol === "supervisor") return "Supervisor";
+  return "Administrador";
+}
+
+/** Activa o detiene la señal visual en tiempo real de quién está modulando en Zello. */
+export function establecerTransmisionZello(
+  e: Estado,
+  datos: { autorId: string | null; autor: string; rol: Rol } | null,
+): Estado {
+  if (!datos) return { ...e, transmisionEnVivo: null };
+  if (bloqueoComunicacion(e, "radio", datos.rol, datos.autorId)) return e;
+  return {
+    ...e,
+     transmisionEnVivo: {
+      autorId: datos.autorId,
+      autor: datos.autor,
+      rol: datos.rol,
+      etiquetaZello: resolverEtiquetaZello(e, datos.rol, datos.autorId),
+    },
+  };
+}

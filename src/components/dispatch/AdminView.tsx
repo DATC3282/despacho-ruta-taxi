@@ -249,7 +249,12 @@ function Usuarios() {
     }
   };
 
-  const eliminarEnNube = async (id: string) => {
+ const eliminarEnNube = async (id: string) => {
+    const objetivo = usuariosMostrados.find((u) => u.id === id);
+    if (objetivo?.id === "a1" || objetivo?.usuario?.toLowerCase() === "plozano") {
+      toast.error("El Administrador principal está protegido y no puede eliminarse.");
+      return;
+    }
     acciones.eliminarUsuario(id);
     if (!supabase) return;
     await supabase.from("usuarios").delete().eq("id", id);
@@ -341,12 +346,13 @@ function Usuarios() {
                 onChange={(clave) => setF({ ...f, clave })}
               />
             </div>
-            <CampoSelector
+           <CampoSelector
               etiqueta="Rol"
               valor={f.rol}
               onChange={(v) => setF({ ...f, rol: v as RolUsuario })}
             >
               <option value="administrador">Administrador</option>
+              <option value="supervisor">Supervisor</option>
               <option value="central">Central</option>
               <option value="charly">Charly</option>
             </CampoSelector>
@@ -363,14 +369,20 @@ function Usuarios() {
     </div>
   );
 }
-function Monitoreo() {
+function Monitoreo({
+  rolActual = "administrador",
+}: {
+  rolActual?: "administrador" | "supervisor";
+}) {
   const { estado } = useDespacho();
   const [tab, setTab] = useState<"despacho" | "mensajes" | "control">("despacho");
-  const admin = estado.usuarios.find((u) => u.rol === "administrador");
+  const usuarioActivo = estado.usuarios.find((u) => u.rol === rolActual);
   const autor = {
-    id: admin?.id ?? null,
-    nombre: admin?.nombre ?? "Administrador",
-    rol: "administrador" as const,
+    id: usuarioActivo?.id ?? null,
+    nombre:
+      usuarioActivo?.nombre ??
+      (rolActual === "supervisor" ? "Supervisor" : "Administrador"),
+    rol: rolActual,
   };
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[72%_1fr] gap-3 overflow-hidden">
@@ -419,12 +431,12 @@ function Monitoreo() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto space-y-3 pr-0.5">
-           {tab === "despacho" ? (
-         <>
-           <AlertsPanel compacto />
-           <ColaSalida />
-         </>
-       ) : null}
+          {tab === "despacho" ? (
+            <>
+              <AlertsPanel compacto />
+              <ColaSalida />
+            </>
+          ) : null}
           {tab === "mensajes" ? (
             <CommsPanel className="h-full min-h-0" autor={autor} />
           ) : null}
@@ -435,16 +447,36 @@ function Monitoreo() {
   );
 }
 
-export function AdminView({ seccion }: { seccion: Seccion }) {
+export function AdminView({
+  seccion,
+  rolActual = "administrador",
+}: {
+  seccion: Seccion;
+  rolActual?: "administrador" | "supervisor";
+}) {
+  const esAdmin = rolActual === "administrador";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {seccion === "mapa" ? (
-        <Monitoreo />
+        <Monitoreo rolActual={rolActual} />
       ) : (
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
-          {seccion === "registros" ? <GestionRegistros key="reg" pestanaInicial="conductores" /> : null}
+          {seccion === "registros" ? (
+            <GestionRegistros key="reg" pestanaInicial="conductores" rolActual={rolActual} />
+          ) : null}
           {seccion === "bitacora" ? <BitacoraTurnos /> : null}
-          {seccion === "usuarios" ? <Usuarios /> : null}
+          {seccion === "usuarios" ? (
+            esAdmin ? (
+              <Usuarios />
+            ) : (
+              <div className="rounded-xl border border-amber-400/40 bg-card p-6 text-center">
+                <h2 className="text-lg font-bold">Acceso Restringido al Administrador</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Como <strong>Supervisor</strong> tienes acceso operativo y de configuración, pero solo el <strong>Administrador</strong> puede crear o cambiar contraseñas del sistema.
+                </p>
+              </div>
+            )
+          ) : null}
           {seccion === "configuracion" ? <Configuracion /> : null}
           {seccion === "informes" ? <Informes /> : null}
         </main>

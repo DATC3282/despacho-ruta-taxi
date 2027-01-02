@@ -103,7 +103,7 @@ export function BotonZello({
           className="flex items-center gap-2 rounded-full border border-primary bg-background/95 px-3 py-1 text-xs font-semibold text-primary shadow-md backdrop-blur"
         >
           <span className="size-2 animate-ping rounded-full bg-primary" aria-hidden />
-          <span>{enVivoOtro.autor} transmitiendo...</span>
+          <span>🎙️ Modulando: {enVivoOtro.etiquetaZello || enVivoOtro.autor}</span>
         </div>
       ) : null}
 

@@ -202,12 +202,14 @@ export async function cargarDesdeNube(): Promise<Partial<Estado> | null> {
         atendida: a.atendida,
       }));
     }
+    
     if (config) {
       parcial.nombreApp = config.nombre_app;
       parcial.logoSistema = config.logo_sistema;
       parcial.rutasMapa = Array.isArray(config.rutas_mapa) ? config.rutas_mapa : [];
       parcial.estiloMapa = config.estilo_mapa;
       parcial.tema = config.tema;
+      parcial.transmisionEnVivo = config.transmision_en_vivo ?? null;
       (parcial as Record<string, unknown>).telefonoCentral = config.telefono_central ?? "";
     }
     return parcial;
@@ -311,13 +313,14 @@ export async function guardarEnNube(estado: Estado): Promise<void> {
           ingresado: u.ingresado,
         })),
       ),
-      supabase.from("configuracion_sistema").upsert({
+     supabase.from("configuracion_sistema").upsert({
         id: 1,
         nombre_app: estado.nombreApp,
         logo_sistema: estado.logoSistema,
         rutas_mapa: estado.rutasMapa,
         estilo_mapa: estado.estiloMapa,
         tema: estado.tema,
+        transmision_en_vivo: estado.transmisionEnVivo ?? null,
         telefono_central: ((estado as unknown as Record<string, unknown>).telefonoCentral as string) ?? "",
       }),
     ]);

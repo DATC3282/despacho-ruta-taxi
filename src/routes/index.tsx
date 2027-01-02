@@ -126,11 +126,14 @@ function PantallaAcceso({
         return;
       }
 
-      const esAdmin = encontrado.rol === "administrador" || encontrado.rol === "admin";
+     const esAdminOSup =
+        encontrado.rol === "administrador" ||
+        encontrado.rol === "admin" ||
+        encontrado.rol === "supervisor";
       localStorage.setItem(STORAGE_SESION, JSON.stringify(encontrado));
       onLogin(encontrado);
 
-      if (!esAdmin && vista === "administrador") {
+      if (!esAdminOSup && vista === "administrador") {
         void navigate({ search: { vista: "central" } });
       }
     } catch {
@@ -221,11 +224,13 @@ function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion
   const [sesion, setSesion] = useState<SesionStaff | null>(() => leerSesionGuardada());
 
   const requiereLogin = vista === "administrador" || vista === "central";
-  const sinPermisoAdmin =
-    vista === "administrador" &&
-    sesion &&
-    sesion.rol !== "administrador" &&
-    sesion.rol !== "admin";
+  const esAdminOSup =
+    sesion?.rol === "administrador" ||
+    sesion?.rol === "admin" ||
+    sesion?.rol === "supervisor";
+  const sinPermisoAdmin = vista === "administrador" && sesion && !esAdminOSup;
+  const rolAdminActual: "administrador" | "supervisor" =
+    sesion?.rol === "supervisor" ? "supervisor" : "administrador";
 
   const cerrarSesion = () => {
     localStorage.removeItem(STORAGE_SESION);
@@ -240,7 +245,9 @@ function Contenido({ vista, seccion, modoApp }: { vista: Vista; seccion: Seccion
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       {!modoApp ? <TopBar vista={vista} onCerrarSesion={cerrarSesion} /> : null}
-      {vista === "administrador" ? <AdminView seccion={seccion} /> : null}
+      {vista === "administrador" ? (
+        <AdminView seccion={seccion} rolActual={rolAdminActual} />
+      ) : null}
       {vista === "central" ? <CentralView /> : null}
       {vista === "charly" ? <CharlyView /> : null}
       {vista === "conductor" ? <ConductorView /> : null}
